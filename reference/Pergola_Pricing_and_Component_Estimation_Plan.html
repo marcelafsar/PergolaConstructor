@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pergola Pricing and Component Estimation Plan</title>
+  <style>
+    :root{--navy:#17364f;--teal:#087f7c;--ink:#263943;--muted:#657680;--line:#d7e1e5;--sky:#eaf3f7;--mint:#e8f4f1;--warm:#fff4d7;--paper:#fff;--bg:#f3f7f8}
+    *{box-sizing:border-box} body{margin:0;color:var(--ink);background:linear-gradient(180deg,#eaf3f5,#f8faf9 32rem);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{padding:54px 24px 44px;background:linear-gradient(130deg,var(--navy),#21566d);color:#fff} .wrap{width:min(1080px,calc(100% - 32px));margin:auto}
+    .kicker{font-size:12px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:#aee2db}.hero{display:grid;grid-template-columns:1.5fr .8fr;gap:34px;align-items:end}
+    h1{font-size:clamp(32px,5vw,54px);line-height:1.04;margin:10px 0 16px;max-width:780px} header p{max-width:760px;color:#d7e8ed;font-size:18px;margin:0}
+    .status{border:1px solid rgba(255,255,255,.24);border-radius:18px;padding:18px;background:rgba(255,255,255,.08)} .status strong{display:block;font-size:22px;margin-bottom:6px}
+    main{padding:34px 0 70px}.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:28px;margin:0 0 22px;box-shadow:0 14px 34px rgba(25,55,72,.07)}
+    h2{color:var(--navy);font-size:27px;margin:0 0 12px} h3{color:var(--navy);font-size:18px;margin:22px 0 8px} p{margin:8px 0 14px}.lead{font-size:18px;color:#425966}.muted{color:var(--muted)}
+    .flow{display:grid;grid-template-columns:repeat(7,1fr);gap:9px;margin-top:20px}.step{min-height:118px;padding:14px;border:1px solid #c9dbdf;border-radius:15px;background:var(--sky)}.step b{display:block;color:var(--navy);margin-bottom:6px}.arrow{display:none}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.panel{padding:18px;border-radius:16px;border:1px solid var(--line);background:#fbfcfc}.panel strong{color:var(--navy)}
+    table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}th,td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:var(--navy);color:#fff;font-size:13px}tr:nth-child(even) td{background:#f8fafb}.tag{display:inline-block;padding:3px 8px;border-radius:999px;background:var(--warm);font-size:12px;font-weight:800;color:#775d13}
+    .formula{padding:18px;border-left:5px solid var(--teal);background:var(--mint);border-radius:12px;font-weight:750;color:#174f50}.code{white-space:pre-wrap;overflow:auto;background:#182b38;color:#e6f4f5;padding:18px;border-radius:15px;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+    ul,ol{padding-left:22px}li{margin:7px 0}.source a{color:var(--teal);overflow-wrap:anywhere}.callout{padding:16px 18px;border-radius:14px;background:var(--warm);border:1px solid #efdda7}
+    footer{padding:22px 0 38px;color:var(--muted);font-size:13px}@media(max-width:850px){.hero,.grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}}@media(max-width:540px){.flow{grid-template-columns:1fr}.card{padding:20px}header{padding-top:38px}}
+    @media print{body{background:#fff}.card{box-shadow:none;break-inside:avoid}header{background:#17364f}.wrap{width:100%;max-width:none}.flow{grid-template-columns:repeat(4,1fr)}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap hero">
+      <div><div class="kicker">Internal working plan · November 7, 2026</div><h1>Pricing and component estimation</h1><p>A practical way to turn a buyer’s answers into a proposed pergola configuration, a visual concept, and a preliminary price range without inventing products or prices.</p></div>
+      <div class="status"><strong>Ready for real data</strong>The structure is prepared. Prices remain blank until prior quotes and vendor files are approved.</div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="card">
+      <h2>The working decision</h2>
+      <p class="lead">Start with residential projects and use Kedry Neos as the internal baseline. The customer sees a simple outdoor-room experience, not KE or Pratic brand choices. Product matching stays behind the scenes until a call or site visit.</p>
+      <div class="grid">
+        <div class="panel"><strong>What can be estimated early</strong><br>Rough module count, approved accessories, a typical installation allowance, and a ballpark low-to-high range.</div>
+        <div class="panel"><strong>What waits for review</strong><br>Exact post and beam layout, footers, structural or permit requirements, electrical work, site preparation, final product match, and final price.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>How the system should work</h2>
+      <div class="flow">
+        <div class="step"><b>1. Buyer answers</b>Use, dimensions, placement, surface, roof behavior, side protection, comfort, and photo.</div>
+        <div class="step"><b>2. ProjectSpec</b>Clean and normalize the answers into structured data.</div>
+        <div class="step"><b>3. Product rules</b>Check module limits, attachment, compatibility, and review triggers.</div>
+        <div class="step"><b>4. Components</b>Propose approved internal item codes and quantities.</div>
+        <div class="step"><b>5. Pricing</b>Look up approved ranges and calculate extensions.</div>
+        <div class="step"><b>6. Visual prompt</b>Use only validated visual components in the image prompt.</div>
+        <div class="step"><b>7. Review</b>Show assumptions and send uncertain items to staff.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Component planning rules</h2>
+      <p>Public KE information supports an early NEOS planning envelope of 450 cm by 600 cm per module, approximately 14.76 by 19.69 feet. The public product document also says one motor is required per module and allows up to two modules side by side in width or two in depth. These are planning checks, not final engineering rules.</p>
+      <table>
+        <thead><tr><th>Buyer input</th><th>Proposed backend output</th><th>Confidence and review</th></tr></thead>
+        <tbody>
+          <tr><td>Rough width and depth</td><td>Modules across × modules deep; total modules</td><td>Medium. Flag projects beyond the current 2 × 2 planning limit.</td></tr>
+          <tr><td>Each planned module</td><td>Module assembly, adjustable roof section, motor, drainage allowance</td><td>Motor count can follow the public rule. Exact beams, posts, joins, and outlets require approved files.</td></tr>
+          <tr><td>Lighting selected</td><td>Planning lighting kit per module</td><td>Low until the actual lighting system and inclusion rules are known.</td></tr>
+          <tr><td>Screens or glass selected</td><td>Opening allowance</td><td>Low until the buyer confirms side count and opening dimensions.</td></tr>
+          <tr><td>Heating selected</td><td>Heater allowance</td><td>Low until coverage, electrical capacity, placement, and vendor model are checked.</td></tr>
+          <tr><td>Smart controls selected</td><td>Controls and sensor package</td><td>Low until product compatibility is confirmed.</td></tr>
+          <tr><td>Surface and site photo</td><td>Review flags only</td><td>Footers and site work remain outside the early range until the site is reviewed.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Pricing method</h2>
+      <div class="formula">Preliminary range = approved structure range + approved accessory ranges + typical installation range</div>
+      <p><strong>Site work stays separate.</strong> Footers, demolition, access problems, electrical changes, drainage changes, permits, and unusual structural work are listed as possible additions instead of being quietly guessed.</p>
+      <h3>What each pricing record needs</h3>
+      <div class="grid">
+        <div class="panel"><strong>Identity</strong><br>Internal item code, category, manufacturer, product family, pricing unit, and active status.</div>
+        <div class="panel"><strong>Range</strong><br>Approved low and high values, effective date, source document, and notes about what is included.</div>
+        <div class="panel"><strong>Rules</strong><br>Compatible products, dimension or quantity basis, exclusions, and review triggers.</div>
+        <div class="panel"><strong>Calibration</strong><br>Past quote total split into structure, accessories, installation, and site work.</div>
+      </div>
+      <p class="callout"><strong>No public price guessing:</strong> the estimator should remain in “waiting for approved data” mode until the real quote history, KE baseline data, accessory lists, and installation information are loaded.</p>
+    </section>
+
+    <section class="card">
+      <h2>Backend AI role</h2>
+      <p>The AI can help translate messy buyer language into a component proposal, but it should not decide product compatibility or pricing on its own. A rules layer must validate every proposed item before pricing or image generation.</p>
+      <div class="code">{
+  "itemCode": "ACC-VERT-SCREEN",
+  "componentName": "vertical screen opening",
+  "quantity": 1,
+  "quantityBasis": "buyer selected screens; side count not confirmed",
+  "confidence": "low",
+  "sourceRule": "approved catalog mapping required",
+  "reviewReason": "confirm opening count and dimensions",
+  "visualizable": true
+}</div>
+      <h3>Prompt rules</h3>
+      <ol>
+        <li>Use only item codes supplied by the approved catalog.</li>
+        <li>Never invent prices, dimensions, products, or compatibility.</li>
+        <li>Explain the quantity basis and confidence for every component.</li>
+        <li>Return unknown or incompatible items as review flags.</li>
+        <li>Send only validated visual components to the image prompt.</li>
+        <li>Keep brand names and logos out of the customer-facing concept.</li>
+        <li>Never describe an image as engineering, permit, or product approval.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>Data to load when it arrives</h2>
+      <table>
+        <thead><tr><th>Priority</th><th>Data</th><th>How it will be used</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag">First</span></td><td>Prior and current residential quotes</td><td>Calibrate predicted structure and installation ranges against actual totals.</td></tr>
+          <tr><td><span class="tag">First</span></td><td>KE Kedry Neos pricing and approved specification files</td><td>Set the baseline module range and replace public planning rules with approved internal rules.</td></tr>
+          <tr><td><span class="tag">First</span></td><td>Accessory vendor price lists</td><td>Map heaters, lighting, screens, glass, and controls to internal item codes.</td></tr>
+          <tr><td><span class="tag">First</span></td><td>Base installation and site-work data</td><td>Separate normal labor from project-specific work.</td></tr>
+          <tr><td><span class="tag">Next</span></td><td>Pratic price and specification files</td><td>Support internal comparison and later product matching without showing brands to the buyer.</td></tr>
+          <tr><td><span class="tag">Next</span></td><td>Markup, rounding, and range policy</td><td>Turn internal data into a consistent customer-facing ballpark.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Testing before customer use</h2>
+      <ol>
+        <li>Load five past projects: small, large, attached, freestanding, and difficult-site.</li>
+        <li>Compare the proposed module and accessory schedule with what was actually quoted.</li>
+        <li>Compare the predicted low and high range with the actual quote, excluding site-specific work consistently.</li>
+        <li>Record every missed component, double-counted inclusion, and incorrect quantity.</li>
+        <li>Adjust rules, not individual answers, then rerun the same projects.</li>
+        <li>Only show customer ranges after Mr. Thompson approves the accuracy and wording.</li>
+      </ol>
+    </section>
+
+    <section class="card source">
+      <h2>Official sources used</h2>
+      <p><a href="https://www.keoutdoordesign.com/wp-content/uploads/2026/05/KEDRY-NEOS_EN_low.pdf">KE Kedry Neos product details</a> · module dimensions, modular arrangements, motors, structure, drainage, and compatible enclosure options.</p>
+      <p><a href="https://www.keoutdoordesign.com/en-uk/gennius-pergolas/louvered-pergolas/kedry-neos/">KE Kedry Neos official page</a> · adjustable slats, integrated drainage, multiple units, lighting, glass, screens, and automation.</p>
+      <p><a href="https://www.pratic.it/en/product/opera/">Pratic Opera official page</a> · adjustable aluminum blades, modular layouts, drainage, lighting, glass, and blinds.</p>
+      <p><a href="https://www.pratic.it/en/pergolas/bioclimatic-pergolas/">Pratic bioclimatic pergolas</a> · roof families and accessory categories.</p>
+    </section>
+  </main>
+  <footer class="wrap">Prepared by Marcel · Internal planning document · Prices and final configurations require approved business data and review.</footer>
+</body>
+</html>

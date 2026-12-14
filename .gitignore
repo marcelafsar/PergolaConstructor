@@ -1,0 +1,6 @@
+node_modules/
+.env
+.env.*
+private/
+pricing.private.json
+*.log

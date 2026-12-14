@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Interactive companion to the Hippo Outdoors implementation plan prepared by Marcel for Mr. Thompson." />
+  <title>Hippo Outdoors Implementation Plan</title>
+  <style>
+    :root {
+      --navy: #17324d;
+      --navy-2: #214766;
+      --teal: #168c8c;
+      --teal-dark: #0f6d70;
+      --ink: #263746;
+      --muted: #657480;
+      --line: #d8e0e5;
+      --paper: #ffffff;
+      --mist: #f3f6f8;
+      --blue: #e4f0f7;
+      --green: #e3f3ed;
+      --gold: #fff2c9;
+      --shadow: 0 16px 45px rgba(23, 50, 77, .1);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: linear-gradient(180deg, #eef5f7 0, #f8fafb 360px, #fff 100%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--teal-dark); }
+
+    .shell { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(216,224,229,.9);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 66px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; color: var(--navy); }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--navy), var(--teal));
+      display: grid; place-items: center; color: #fff; font-size: 14px;
+      box-shadow: 0 8px 22px rgba(22,140,140,.25);
+    }
+    .top-actions { display: flex; gap: 8px; }
+    .btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--navy);
+      padding: 9px 13px;
+      border-radius: 999px;
+      font-weight: 750;
+      transition: .18s ease;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: #a9bcc8; }
+    .btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    .hero { padding: 76px 0 48px; }
+    .eyebrow { color: var(--teal-dark); font-size: 13px; font-weight: 850; letter-spacing: .09em; text-transform: uppercase; }
+    h1 {
+      margin: 10px 0 16px;
+      max-width: 850px;
+      color: var(--navy);
+      font-size: clamp(42px, 6.4vw, 78px);
+      line-height: .98;
+      letter-spacing: -.045em;
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.35fr .65fr; gap: 28px; align-items: end; }
+    .hero-copy { font-size: clamp(17px, 2vw, 22px); color: #425563; max-width: 780px; }
+    .prepared {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+    .prepared strong { display: block; color: var(--navy); font-size: 18px; }
+    .prepared span { color: var(--muted); }
+
+    .section { padding: 48px 0; }
+    .section-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 22px; }
+    h2 { color: var(--navy); font-size: clamp(29px, 4vw, 44px); margin: 0; letter-spacing: -.025em; line-height: 1.1; }
+    .section-head p { color: var(--muted); max-width: 570px; margin: 0; }
+
+    .journey {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      padding: 18px;
+      border-radius: var(--radius);
+      background: var(--navy);
+      box-shadow: var(--shadow);
+    }
+    .journey button {
+      min-height: 132px;
+      text-align: left;
+      border: 1px solid rgba(255,255,255,.17);
+      color: #fff;
+      background: rgba(255,255,255,.08);
+      border-radius: 16px;
+      padding: 15px;
+      transition: .18s ease;
+    }
+    .journey button:hover, .journey button.active { background: #fff; color: var(--navy); transform: translateY(-3px); }
+    .journey .num { display: block; color: #80d2d1; font-weight: 900; font-size: 13px; }
+    .journey button.active .num { color: var(--teal-dark); }
+    .journey strong { display: block; margin-top: 16px; font-size: 16px; }
+    .journey small { display: block; margin-top: 4px; opacity: .72; }
+    .detail-panel {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      border-radius: 17px;
+      padding: 21px 24px;
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 20px;
+    }
+    .detail-panel h3 { margin: 0; color: var(--navy); font-size: 21px; }
+    .detail-panel p { margin: 0; color: #51626e; }
+
+    .filter-row { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 18px; }
+    .filter {
+      border: 1px solid var(--line); background: #fff; color: var(--navy);
+      padding: 10px 16px; border-radius: 999px; font-weight: 800;
+    }
+    .filter.active { color: #fff; background: var(--teal-dark); border-color: var(--teal-dark); }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(23,50,77,.05);
+      transition: .18s ease;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+    .card .tag { display: inline-flex; padding: 5px 9px; border-radius: 999px; font-size: 12px; font-weight: 850; }
+    .tag.now { background: var(--green); color: #176b45; }
+    .tag.next { background: var(--blue); color: #245978; }
+    .tag.later { background: var(--gold); color: #765500; }
+    .card h3 { margin: 13px 0 7px; color: var(--navy); }
+    .card p { margin: 0; color: var(--muted); }
+    .card.hidden { display: none; }
+
+    .stage-list { display: grid; gap: 11px; }
+    .stage {
+      border: 1px solid var(--line); border-radius: 17px; background: #fff; overflow: hidden;
+    }
+    .stage-toggle {
+      width: 100%; display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 14px;
+      border: 0; background: #fff; color: var(--navy); padding: 16px 18px; text-align: left;
+    }
+    .stage-toggle .stage-num { width: 38px; height: 38px; border-radius: 12px; background: var(--blue); display: grid; place-items: center; font-weight: 900; }
+    .stage-toggle strong { font-size: 18px; }
+    .stage-toggle .chev { font-size: 22px; transition: transform .2s ease; }
+    .stage.open .chev { transform: rotate(45deg); }
+    .stage-body { display: none; grid-template-columns: 1.2fr .8fr .8fr; gap: 20px; padding: 0 22px 20px 84px; }
+    .stage.open .stage-body { display: grid; }
+    .stage-body h4 { margin: 0 0 5px; color: var(--teal-dark); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+    .stage-body p { margin: 0; color: var(--muted); }
+
+    .loop {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: stretch;
+      background: var(--mist); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px;
+    }
+    .loop-step { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 12px; min-height: 106px; }
+    .loop-step:nth-child(3) { background: var(--gold); }
+    .loop-step:nth-child(1), .loop-step:nth-child(6) { background: var(--green); }
+    .loop-step strong { display: block; color: var(--navy); }
+    .loop-step span { display: block; margin-top: 8px; color: var(--muted); font-size: 13px; }
+
+    .questions-wrap { display: grid; grid-template-columns: 1fr .7fr; gap: 22px; }
+    .questions { counter-reset: q; display: grid; gap: 10px; }
+    .question {
+      counter-increment: q;
+      background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 17px 18px 17px 58px; position: relative;
+    }
+    .question::before {
+      content: counter(q); position: absolute; left: 16px; top: 15px; width: 28px; height: 28px;
+      display: grid; place-items: center; border-radius: 9px; background: var(--navy); color: #fff; font-weight: 850;
+    }
+    .question strong { color: var(--navy); }
+    .question p { margin: 5px 0 0; color: var(--muted); font-size: 14px; }
+    .notes {
+      position: sticky; top: 88px; align-self: start; background: var(--navy); color: #fff;
+      border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow);
+    }
+    .notes h3 { margin: 0 0 8px; }
+    .notes p { margin: 0 0 13px; color: #cddae2; font-size: 14px; }
+    textarea {
+      width: 100%; min-height: 255px; resize: vertical; border: 1px solid rgba(255,255,255,.23);
+      border-radius: 14px; background: rgba(255,255,255,.09); color: #fff; padding: 13px;
+    }
+    textarea::placeholder { color: #b8c7d1; }
+    .note-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .note-actions .btn { border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: #fff; }
+
+    .research { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .research a { border: 1px solid var(--line); border-radius: 14px; padding: 15px; text-decoration: none; background: #fff; font-weight: 750; }
+    .research a:hover { border-color: var(--teal); }
+    footer { padding: 44px 0 70px; color: var(--muted); font-size: 14px; }
+
+    .toast {
+      position: fixed; right: 18px; bottom: 18px; z-index: 30; background: var(--navy); color: #fff;
+      border-radius: 12px; padding: 11px 15px; box-shadow: var(--shadow); opacity: 0; transform: translateY(10px); pointer-events: none; transition: .2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      .hero-grid, .questions-wrap { grid-template-columns: 1fr; }
+      .journey { grid-template-columns: repeat(3, 1fr); }
+      .cards { grid-template-columns: repeat(2, 1fr); }
+      .loop { grid-template-columns: repeat(3, 1fr); }
+      .notes { position: static; }
+    }
+    @media (max-width: 620px) {
+      .top-actions .print-label { display: none; }
+      .hero { padding-top: 48px; }
+      .section-head { align-items: start; flex-direction: column; }
+      .journey, .cards, .loop { grid-template-columns: 1fr; }
+      .detail-panel { grid-template-columns: 1fr; }
+      .stage-body { grid-template-columns: 1fr; padding-left: 22px; }
+      .research { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .topbar, .top-actions, .notes, .filter-row, .toast { display: none !important; }
+      body { background: #fff; }
+      .hero, .section { padding: 24px 0; }
+      .journey { background: #fff; border: 1px solid var(--line); box-shadow: none; }
+      .journey button { color: var(--navy); border-color: var(--line); background: #fff; min-height: auto; }
+      .journey .num { color: var(--teal-dark); }
+      .stage-body { display: grid !important; }
+      .card.hidden { display: block; }
+      .questions-wrap { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand"><span class="brand-mark">HO</span><span>Implementation Plan</span></div>
+      <div class="top-actions">
+        <button class="btn" id="expandAll">Expand stages</button>
+        <button class="btn primary" onclick="window.print()"><span class="print-label">Print or </span>Save PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero shell">
+      <div class="eyebrow">Interactive review companion</div>
+      <h1>Hippo Outdoors implementation plan</h1>
+      <div class="hero-grid">
+        <p class="hero-copy">My thought is that the first release can help an inexperienced buyer describe a project, see a useful concept, understand a realistic price range, and build what they imagine in their head, just as we talked about on Google Meet.</p>
+        <div class="prepared"><strong>Prepared by Marcel</strong><span>For discussion with Mr. Thompson</span></div>
+      </div>
+    </section>
+
+    <section class="section shell" id="journey-section">
+      <div class="section-head">
+        <div><div class="eyebrow">Buyer experience</div><h2>Click through the proposed journey</h2></div>
+        <p>The goal is to keep the customer experience simple while product rules, pricing logic, and AI assistance work behind it.</p>
+      </div>
+      <div class="journey" id="journey">
+        <button class="active" data-title="Start with the goal" data-detail="The visitor chooses a residential or commercial path so the questions and examples match the kind of project they have in mind."><span class="num">01</span><strong>Goal</strong><small>Home or commercial</small></button>
+        <button data-title="Ask guided questions" data-detail="Use plain-language questions about dimensions, location, how the space will be used, preferred style, and important options. Advanced specifications stay optional."><span class="num">02</span><strong>Guided questions</strong><small>Size, use, location</small></button>
+        <button data-title="Suggest a match" data-detail="Use the answers and approved product rules to suggest a suitable model and options. The customer can revise the answers instead of starting over."><span class="num">03</span><strong>Suggested match</strong><small>Model and options</small></button>
+        <button data-title="Show a concept" data-detail="Use the buyer’s answers to build a prompt that AI uses to generate the pergola the person envisions. The image is labeled as conceptual but possible to build."><span class="num">04</span><strong>Concept visual</strong><small>Based on buyer inputs</small></button>
+        <button data-title="Create an automatic price range" data-detail="Use approved pricing rules and product data to automatically produce a ballpark range that should be close to the final quote."><span class="num">05</span><strong>AI pricing</strong><small>Ballpark range</small></button>
+        <button data-title="Save and consult" data-detail="Let the visitor save or share a useful summary and request a consultation. The information becomes a better-qualified lead for follow-up."><span class="num">06</span><strong>Save and consult</strong><small>Qualified request</small></button>
+      </div>
+      <div class="detail-panel" aria-live="polite"><h3 id="detailTitle">Start with the goal</h3><p id="detailText">The visitor chooses a residential or commercial path so the questions and examples match the kind of project they have in mind.</p></div>
+    </section>
+
+    <section class="section shell" id="features">
+      <div class="section-head">
+        <div><div class="eyebrow">Scope control</div><h2>Feature priorities in my opinion</h2></div>
+        <p>Use the filters to see what could be built first, what requires more business information, and what may add too much complexity early on.</p>
+      </div>
+      <div class="filter-row" role="group" aria-label="Filter features">
+        <button class="filter active" data-filter="all">All ideas</button>
+        <button class="filter" data-filter="now">Build first</button>
+        <button class="filter" data-filter="next">Prepare next</button>
+        <button class="filter" data-filter="later">Keep for later</button>
+      </div>
+      <div class="cards" id="featureCards">
+        <article class="card" data-group="now"><span class="tag now">Build first</span><h3>Guided buyer flow</h3><p>Questions, progress indicator, product or style cards, and a route for residential or commercial buyers.</p></article>
+        <article class="card" data-group="now"><span class="tag now">Build first</span><h3>AI visualizer</h3><p>Use the buyer’s inputs to create a prompt that AI uses to generate the pergola the person envisions.</p></article>
+        <article class="card" data-group="now"><span class="tag now">Build first</span><h3>Save and consultation</h3><p>A saved summary, qualified lead, and clear handoff for consultation.</p></article>
+        <article class="card" data-group="next"><span class="tag next">Prepare next</span><h3>Automatic pricing and financing</h3><p>Use approved rules and data to create a ballpark range close to the final quote, along with financing links and a possible monthly-cost view.</p></article>
+        <article class="card" data-group="next"><span class="tag next">Prepare next</span><h3>Product database</h3><p>KE and Pratic models, components, limits, and structural information added in manageable stages.</p></article>
+        <article class="card" data-group="next"><span class="tag next">Prepare next</span><h3>Commercial path</h3><p>Questions about seating, dining, events, weather coverage, and how the outdoor space will be used.</p></article>
+        <article class="card" data-group="later"><span class="tag later">Keep for later</span><h3>AR or live camera</h3><p>This has more complexity and data risk, so in my opinion it should come after the AI visualizer.</p></article>
+        <article class="card" data-group="later"><span class="tag later">Keep for later</span><h3>CAD-grade output</h3><p>Permit-ready or engineering-level output requires stronger technical data and professional review.</p></article>
+        <article class="card" data-group="later"><span class="tag later">Keep for later</span><h3>Autonomous site changes</h3><p>AI should begin by suggesting changes, with human approval and preview testing before release.</p></article>
+      </div>
+    </section>
+
+    <section class="section shell" id="stages">
+      <div class="section-head">
+        <div><div class="eyebrow">Flexible sequence</div><h2>Implementation stages</h2></div>
+        <p>The stages show order, not a promised calendar. Each one creates something Mr. Thompson can review before the project moves further.</p>
+      </div>
+      <div class="stage-list">
+        <article class="stage open">
+          <button class="stage-toggle"><span class="stage-num">1</span><strong>Clarify</strong><span class="chev">+</span></button>
+          <div class="stage-body"><div><h4>Work</h4><p>Map the buyer journey, audit the current site, list available product and pricing data, and agree on what success means.</p></div><div><h4>Output</h4><p>Approved flow and data checklist.</p></div><div><h4>Decision</h4><p>Audience, brands, geography, and price policy.</p></div></div>
+        </article>
+        <article class="stage">
+          <button class="stage-toggle"><span class="stage-num">2</span><strong>Prototype</strong><span class="chev">+</span></button>
+          <div class="stage-body"><div><h4>Work</h4><p>Create the guided questions and matching rules, design the screens, and decide how projects and leads are saved.</p></div><div><h4>Output</h4><p>Clickable buyer-flow prototype.</p></div><div><h4>Decision</h4><p>Questions, terminology, and lead handoff.</p></div></div>
+        </article>
+        <article class="stage">
+          <button class="stage-toggle"><span class="stage-num">3</span><strong>Build</strong><span class="chev">+</span></button>
+          <div class="stage-body"><div><h4>Work</h4><p>Connect the concept visual, project summary, consultation request, analytics, and first approved product rules.</p></div><div><h4>Output</h4><p>Working preview site.</p></div><div><h4>Decision</h4><p>Visual and price labels and product accuracy.</p></div></div>
+        </article>
+        <article class="stage">
+          <button class="stage-toggle"><span class="stage-num">4</span><strong>Test and refine</strong><span class="chev">+</span></button>
+          <div class="stage-body"><div><h4>Work</h4><p>Test with a small group, correct confusing steps, review results, and update later ideas and the hosting plan.</p></div><div><h4>Output</h4><p>Test findings and an updated plan.</p></div><div><h4>Decision</h4><p>Continue, revise, or pause each feature.</p></div></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section shell" id="ai-loop">
+      <div class="section-head">
+        <div><div class="eyebrow">Controlled learning</div><h2>How the AI can improve safely</h2></div>
+        <p>The long-term goal can still be ambitious. The early system keeps people in control of anything that reaches the live site.</p>
+      </div>
+      <div class="loop">
+        <div class="loop-step"><strong>Observe</strong><span>Questions, behavior, and outcomes</span></div>
+        <div class="loop-step"><strong>AI suggests</strong><span>A content or rule change</span></div>
+        <div class="loop-step"><strong>We approve it</strong><span>Mr. Thompson or Marcel reviews it before any change</span></div>
+        <div class="loop-step"><strong>Preview</strong><span>Test away from the live site</span></div>
+        <div class="loop-step"><strong>Release</strong><span>Make a small, reversible change</span></div>
+        <div class="loop-step"><strong>Measure and learn</strong><span>Keep, revise, or roll back</span></div>
+      </div>
+    </section>
+
+    <section class="section shell" id="questions">
+      <div class="section-head">
+        <div><div class="eyebrow">Discussion</div><h2>Questions for Mr. Thompson</h2></div>
+        <p>These are the decisions that most affect the design. Notes stay in this browser unless they are copied out.</p>
+      </div>
+      <div class="questions-wrap">
+        <div class="questions">
+          <div class="question"><strong>Who should the first version be designed for?</strong><p>Residential buyers, restaurant or hospitality buyers, or both through separate paths? The choice changes the goals, questions, examples, and way value is explained.</p></div>
+          <div class="question"><strong>Which brands and models may be shown publicly?</strong><p>Also, which product files may be used?</p></div>
+          <div class="question"><strong>What should the AI use to create the price range?</strong><p>Which pricing rules and product data can produce a ballpark range that is close to the final quote?</p></div>
+          <div class="question"><strong>When does a saved design become a lead?</strong><p>What information is required, and who follows up?</p></div>
+          <div class="question"><strong>How should concept visuals be described?</strong><p>What level of inaccuracy is acceptable when the result is clearly labeled as a concept?</p></div>
+          <div class="question"><strong>Who reviews AI-suggested changes?</strong><p>No AI change reaches the live site until the responsible person approves it.</p></div>
+        </div>
+        <aside class="notes">
+          <h3>Mr. Thompson’s review notes</h3>
+          <p>Type ideas, questions, or preferred features. The text saves only in this browser.</p>
+          <textarea id="reviewNotes" placeholder="Example: Start with residential buyers. Show a rough range after the concept step..."></textarea>
+          <div class="note-actions"><button class="btn" id="copyNotes">Copy notes</button><button class="btn" id="clearNotes">Clear</button></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section shell">
+      <div class="section-head"><div><div class="eyebrow">Background</div><h2>Research links</h2></div><p>Official examples and technical references reviewed while preparing the plan.</p></div>
+      <div class="research">
+        <a href="https://visualizer.struxure.com/" target="_blank" rel="noopener">StruXure visualizer ↗</a>
+        <a href="https://struxure.com/" target="_blank" rel="noopener">StruXure dealer process ↗</a>
+        <a href="https://pergola-texas.azenco-outdoor.com/request-quote/" target="_blank" rel="noopener">Azenco quote journey ↗</a>
+        <a href="https://www.pratic.it/en/" target="_blank" rel="noopener">Pratic professional resources ↗</a>
+        <a href="https://supabase.com/docs/guides/database/overview" target="_blank" rel="noopener">Supabase platform overview ↗</a>
+        <a href="https://vercel.com/docs/deployments/environments" target="_blank" rel="noopener">Vercel preview environments ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell">Prepared by Marcel for discussion with Mr. Thompson. This interactive file is a companion to the written implementation plan.</footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const journeyButtons = [...document.querySelectorAll('#journey button')];
+    const detailTitle = document.querySelector('#detailTitle');
+    const detailText = document.querySelector('#detailText');
+    journeyButtons.forEach(button => button.addEventListener('click', () => {
+      journeyButtons.forEach(item => item.classList.remove('active'));
+      button.classList.add('active');
+      detailTitle.textContent = button.dataset.title;
+      detailText.textContent = button.dataset.detail;
+    }));
+
+    const filters = [...document.querySelectorAll('.filter')];
+    const cards = [...document.querySelectorAll('.card')];
+    filters.forEach(filter => filter.addEventListener('click', () => {
+      filters.forEach(item => item.classList.remove('active'));
+      filter.classList.add('active');
+      cards.forEach(card => card.classList.toggle('hidden', filter.dataset.filter !== 'all' && card.dataset.group !== filter.dataset.filter));
+    }));
+
+    const stages = [...document.querySelectorAll('.stage')];
+    stages.forEach(stage => stage.querySelector('.stage-toggle').addEventListener('click', () => stage.classList.toggle('open')));
+    const expandAll = document.querySelector('#expandAll');
+    expandAll.addEventListener('click', () => {
+      const shouldOpen = stages.some(stage => !stage.classList.contains('open'));
+      stages.forEach(stage => stage.classList.toggle('open', shouldOpen));
+      expandAll.textContent = shouldOpen ? 'Collapse stages' : 'Expand stages';
+    });
+
+    const notes = document.querySelector('#reviewNotes');
+    const storageKey = 'hippo-outdoors-review-notes';
+    notes.value = localStorage.getItem(storageKey) || '';
+    notes.addEventListener('input', () => localStorage.setItem(storageKey, notes.value));
+
+    const toast = document.querySelector('#toast');
+    let toastTimer;
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1900);
+    }
+
+    document.querySelector('#copyNotes').addEventListener('click', async () => {
+      if (!notes.value.trim()) return showToast('Add a note first');
+      try { await navigator.clipboard.writeText(notes.value); showToast('Notes copied'); }
+      catch { notes.select(); document.execCommand('copy'); showToast('Notes copied'); }
+    });
+    document.querySelector('#clearNotes').addEventListener('click', () => {
+      if (!notes.value || confirm('Clear the saved review notes?')) {
+        notes.value = '';
+        localStorage.removeItem(storageKey);
+        showToast('Notes cleared');
+      }
+    });
+  </script>
+</body>
+</html>

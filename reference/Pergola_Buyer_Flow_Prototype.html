@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="A local prototype for planning a comfortable residential outdoor room and setting clear project expectations." />
+  <title>Outdoor Room Planner Prototype</title>
+  <style>
+    :root {
+      --navy: #18364f;
+      --navy-2: #244d69;
+      --teal: #087f7c;
+      --teal-light: #dff3f0;
+      --sky: #eaf3f8;
+      --ink: #253743;
+      --muted: #667783;
+      --line: #d7e0e5;
+      --paper: #ffffff;
+      --ground: #f3f7f8;
+      --warm: #fff5dc;
+      --danger: #a23e3e;
+      --shadow: 0 22px 58px rgba(24, 54, 79, .12);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+    html { color-scheme: light; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(8,127,124,.12), transparent 31rem),
+        linear-gradient(180deg, #eef5f7 0, #f9fbfb 40rem, #f5f7f6 100%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible { outline: 3px solid rgba(8,127,124,.28); outline-offset: 3px; }
+    .shell { width: min(1120px, calc(100% - 28px)); margin: 0 auto; }
+
+    .topbar {
+      background: rgba(255,255,255,.9);
+      border-bottom: 1px solid rgba(215,224,229,.9);
+      backdrop-filter: blur(16px);
+    }
+    .topbar-inner { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--navy); font-weight: 850; }
+    .brand-mark { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--navy), var(--teal)); }
+    .prototype-label { color: var(--teal); background: var(--teal-light); border: 1px solid #b9dfda; border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 850; }
+
+    .layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 22px; padding: 34px 0 54px; }
+    .side {
+      align-self: start;
+      position: sticky;
+      top: 20px;
+      background: rgba(255,255,255,.72);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px;
+    }
+    .side h2 { margin: 0 0 6px; color: var(--navy); font-size: 18px; }
+    .side p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+    .section-list { display: grid; gap: 7px; }
+    .section-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; color: var(--muted); font-size: 14px; font-weight: 700; }
+    .section-item .dot { width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; background: #e5ebee; color: #70818b; font-size: 11px; }
+    .section-item.active { color: var(--navy); background: var(--sky); }
+    .section-item.active .dot { color: #fff; background: var(--teal); }
+    .section-item.done .dot { color: #fff; background: #3c8965; }
+    .privacy-note { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; color: var(--muted); font-size: 12px; }
+
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .progress-wrap { padding: 20px 24px 0; }
+    .progress-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; font-weight: 750; }
+    .progress { height: 7px; border-radius: 999px; background: #e7edef; overflow: hidden; margin-top: 10px; }
+    .progress > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--teal), #37a69b); border-radius: inherit; transition: width .25s ease; }
+
+    .screen { min-height: 560px; padding: 44px 48px 34px; }
+    .eyebrow { color: var(--teal); font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .1em; }
+    h1 { margin: 9px 0 11px; color: var(--navy); font-size: clamp(31px, 5vw, 50px); line-height: 1.05; letter-spacing: -.035em; max-width: 760px; }
+    .intro { margin: 0; color: var(--muted); font-size: 17px; max-width: 720px; }
+    .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
+    .option {
+      min-height: 88px;
+      text-align: left;
+      padding: 18px 18px;
+      border-radius: 16px;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line);
+      transition: .16s ease;
+    }
+    .option:hover { transform: translateY(-2px); border-color: #9db7c2; box-shadow: 0 9px 22px rgba(24,54,79,.08); }
+    .option.selected { color: var(--navy); border: 2px solid var(--teal); background: var(--teal-light); padding: 17px; }
+    .option strong { display: block; font-size: 16px; }
+    .option small { display: block; margin-top: 4px; color: var(--muted); }
+    .option.selected small { color: #496e70; }
+    .multi-note { margin-top: 13px; color: var(--muted); font-size: 13px; }
+
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
+    .field { display: grid; gap: 7px; }
+    .field label { color: var(--navy); font-weight: 800; }
+    .field input { width: 100%; border: 1px solid var(--line); border-radius: 14px; padding: 14px 15px; color: var(--ink); background: #fff; }
+    .unsure-row { margin-top: 16px; }
+    .text-button { padding: 0; border: 0; color: var(--teal); background: none; font-weight: 850; }
+
+    .upload { margin-top: 28px; border: 1.5px dashed #9cb4bf; border-radius: 18px; padding: 24px; background: #f8fbfc; text-align: center; }
+    .upload input { max-width: 100%; }
+    .upload p { margin: 0 0 14px; color: var(--muted); }
+    .photo-preview { display: none; margin: 18px auto 0; max-width: 100%; max-height: 260px; border-radius: 14px; box-shadow: 0 10px 24px rgba(24,54,79,.12); }
+
+    .alert { display: none; margin-top: 18px; color: var(--danger); background: #fff0f0; border: 1px solid #efcaca; border-radius: 12px; padding: 10px 12px; font-weight: 700; }
+    .actions { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 20px 48px 28px; border-top: 1px solid var(--line); background: #fbfcfc; }
+    .action-group { display: flex; align-items: center; gap: 10px; }
+    .btn { border: 1px solid var(--line); border-radius: 999px; padding: 11px 17px; background: #fff; color: var(--navy); font-weight: 850; }
+    .btn:hover { border-color: #9db4bf; }
+    .btn.primary { color: #fff; background: var(--navy); border-color: var(--navy); }
+    .btn.primary:hover { background: var(--navy-2); }
+    .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+
+    .review-list { display: grid; gap: 11px; margin-top: 27px; }
+    .review-row { display: grid; grid-template-columns: 150px 1fr auto; gap: 18px; align-items: center; padding: 15px 17px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+    .review-row dt { color: var(--muted); font-size: 13px; font-weight: 800; }
+    .review-row dd { margin: 0; color: var(--navy); font-weight: 750; }
+    .edit-btn { border: 0; color: var(--teal); background: none; font-weight: 850; }
+    .pending { margin-top: 18px; padding: 14px 16px; border-radius: 14px; color: #70561a; background: var(--warm); border: 1px solid #ead69d; }
+
+    .result-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 16px; margin-top: 26px; }
+    .result-panel { border: 1px solid var(--line); border-radius: 17px; padding: 18px; background: #fff; }
+    .result-panel h2 { margin: 0 0 9px; color: var(--navy); font-size: 19px; }
+    .result-panel p { margin: 0; color: var(--muted); }
+    .result-panel.full { grid-column: 1 / -1; }
+    .prompt { white-space: pre-wrap; color: #244456; background: #f3f7f8; border-radius: 12px; padding: 14px; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .dev-details { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .dev-details summary { cursor: pointer; color: var(--teal); font-weight: 800; }
+    .dev-details .prompt { margin-top: 12px; }
+    .component-table { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 13px; }
+    .component-table th, .component-table td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .component-table th { color: var(--navy); background: var(--sky); }
+    .component-table td:nth-child(2) { width: 60px; text-align: center; font-weight: 800; }
+    .dev-label { margin: 18px 0 7px; color: var(--navy); font-size: 14px; }
+
+    dialog { width: min(760px, calc(100% - 28px)); max-height: 80vh; border: 0; border-radius: 20px; padding: 0; box-shadow: 0 30px 90px rgba(0,0,0,.28); }
+    dialog::backdrop { background: rgba(14,31,43,.56); }
+    .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+    .dialog-head h2 { margin: 0; color: var(--navy); font-size: 21px; }
+    .dialog-body { padding: 20px; overflow: auto; }
+    pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.55; }
+
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; padding-top: 20px; }
+      .side { position: static; }
+      .section-list { grid-template-columns: repeat(4, minmax(0,1fr)); }
+      .section-item { display: grid; justify-items: center; text-align: center; padding: 8px 4px; font-size: 11px; }
+      .privacy-note, .side p { display: none; }
+      .screen { min-height: 510px; padding: 34px 23px 27px; }
+      .actions { padding: 18px 23px 23px; }
+    }
+    @media (max-width: 580px) {
+      .options, .fields, .result-grid { grid-template-columns: 1fr; }
+      .review-row { grid-template-columns: 1fr auto; gap: 5px 10px; }
+      .review-row dt { grid-column: 1 / -1; }
+      .topbar-inner { min-height: 60px; }
+      .brand span:last-child { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand"><span class="brand-mark">O</span><span>Outdoor Room Planner</span></div>
+      <span class="prototype-label">Residential preview</span>
+    </div>
+  </header>
+
+  <main class="shell layout">
+    <aside class="side">
+      <h2>Your outdoor room</h2>
+      <p>Answer a few simple questions about the experience you want. You can change anything before creating the brief.</p>
+      <div class="section-list" id="sectionList"></div>
+      <div class="privacy-note">Your answers stay in this browser. This prototype does not send photos or contact information anywhere.</div>
+    </aside>
+
+    <section class="card" aria-live="polite">
+      <div class="progress-wrap">
+        <div class="progress-meta"><span id="progressLabel">Getting started</span><span id="progressCount">1 of 1</span></div>
+        <div class="progress"><span id="progressBar"></span></div>
+      </div>
+      <div class="screen" id="screen"></div>
+      <div class="actions" id="actions"></div>
+    </section>
+  </main>
+
+  <dialog id="jsonDialog">
+    <div class="dialog-head"><h2>Saved project data</h2><button class="btn" id="closeDialog">Close</button></div>
+    <div class="dialog-body"><pre id="jsonOutput"></pre></div>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = "outdoor-room-prototype-v5";
+    const sections = ["Vision", "Space", "Comfort", "Review"];
+    const initial = { values: {}, currentId: null, result: false };
+    let app = loadState();
+
+    const questions = [
+      {
+        id: "useCases", section: "Vision", title: "What would you like to do in your outdoor room?",
+        intro: "Choose up to three. Start with the experience you want, not the structure.", why: "How you want to use the room helps shape its layout, lighting, comfort, and weather protection.",
+        type: "multi", max: 3, required: true, options: [
+          ["dining", "Dining", "Meals and table seating"], ["entertaining", "Entertaining", "Friends, family, or events"],
+          ["relaxing", "Relaxing", "Lounging and quiet time"], ["outdoor_kitchen", "Outdoor kitchen", "Cooking and serving"],
+          ["pool_spa", "Pool or spa", "Shade and comfort beside water"], ["everyday_living", "Everyday outdoor living", "A flexible extension of the home"]
+        ]
+      },
+      {
+        id: "seasonality", section: "Vision", title: "When would you like to use the space?",
+        intro: "Pick the closest answer. You can refine it later.", why: "This helps separate simple shade needs from stronger weather protection.",
+        type: "choice", required: true, options: [
+          ["warm_dry", "Warm and mostly dry weather", "Shade is the main goal"],
+          ["most_year", "Most of the year", "Some rain, wind, or cooler weather"],
+          ["year_round", "Year-round", "Weather protection and comfort matter"],
+          ["unsure", "I’m not sure", "Keep the assumptions broad for now"]
+        ]
+      },
+      {
+        id: "locationType", section: "Space", title: "Where will the pergola go?",
+        intro: "Choose the place that looks most like your project.", why: "Placement changes the likely footprint, attachment, drainage, and access needs.",
+        type: "choice", required: true, options: [
+          ["patio", "Patio", "A ground-level hard surface"], ["deck", "Deck", "An elevated or framed surface"],
+          ["pool", "Pool area", "Beside a pool or spa"], ["rooftop", "Rooftop or balcony", "An elevated building area"],
+          ["garden", "Garden or yard", "A landscaped or open area"], ["other", "Something else", "We can describe it later"]
+        ]
+      },
+      {
+        id: "attachment", section: "Space", title: "How should it connect to the property?",
+        intro: "If you do not know, that is a useful answer.", why: "Attachment affects the visual structure and which products may be compatible.",
+        type: "choice", required: true, options: [
+          ["attached", "Attached to a building", "Connects to an exterior wall"],
+          ["freestanding", "Freestanding", "Supported independently"],
+          ["unsure", "I’m not sure", "Show both possibilities during review"]
+        ]
+      },
+      {
+        id: "photo", section: "Space", title: "Would you like to use a photo of the space?",
+        intro: "A photo can later help place a concept in your actual property.", why: "The image system needs the original photo and a clear list of what must stay unchanged.",
+        type: "photo", required: false
+      },
+      {
+        id: "dimensions", section: "Space", title: "About how wide and deep should it be?",
+        intro: "Rough measurements are enough for this step.", why: "Dimensions help estimate the number of modules, the visual scale, and the confidence of a preliminary price range.",
+        type: "dimensions", required: true
+      },
+      {
+        id: "surface", section: "Space", title: "What is underneath the planned area?",
+        intro: "Choose the closest answer. The site visit will confirm the actual work needed.", why: "Installation and footers depend on the existing surface, so site work must stay separate from the early estimate.",
+        type: "choice", required: true, options: [
+          ["concrete", "Concrete", "An existing slab or concrete patio"], ["pavers", "Pavers", "A paved patio or terrace"],
+          ["deck", "Deck", "A wood or composite deck"], ["soil", "Grass, soil, or landscaping", "A new foundation area may be needed"],
+          ["unsure", "I’m not sure", "Confirm it during the site visit"]
+        ]
+      },
+      {
+        id: "obstacles", section: "Space", title: "What should the design work around?",
+        intro: "Choose everything that must stay open or unchanged.", why: "These answers become the preserve list for future image generation.",
+        type: "multi", required: true, options: [
+          ["doors", "Doors", "Keep entries usable"], ["windows", "Windows", "Keep windows visible"],
+          ["steps", "Steps", "Protect level changes"], ["downspouts", "Downspouts", "Do not block drainage"],
+          ["trees", "Trees or landscaping", "Preserve planted areas"], ["pool_edge", "Pool edge", "Keep a safe clear path"],
+          ["utilities", "Utilities or equipment", "Keep important equipment accessible"], ["none", "None that I know of", "Continue with a simple concept"]
+        ]
+      },
+      {
+        id: "roofPriority", section: "Comfort", title: "What matters most about the roof?",
+        intro: "Choose up to two priorities.", why: "This maps the buyer’s goal to roof behavior without asking for a product model.",
+        type: "multi", max: 2, required: true, options: [
+          ["shade", "Adjustable shade", "Control the amount of sun"], ["open_sky", "Open fully to the sky", "Retract or stack the roof"],
+          ["light_rain", "Keep light rain out", "Add everyday weather protection"], ["weather", "Stronger weather protection", "Plan for more enclosure"],
+          ["unsure", "Help me choose", "Keep multiple roof behaviors open"]
+        ]
+      },
+      {
+        id: "sideProtection", section: "Comfort", title: "Would you like protection around the sides?",
+        intro: "Choose the options that sound useful.", why: "Side protection changes privacy, comfort, appearance, and cost.",
+        type: "multi", required: true, options: [
+          ["open", "Keep it open", "No side enclosure"], ["privacy_screens", "Privacy or shade screens", "Block views and low sun"],
+          ["insect_screens", "Insect screens", "Reduce bugs"], ["glass", "Sliding glass", "More weather protection"],
+          ["curtains", "Curtains", "A softer removable option"], ["unsure", "I’m not sure", "Review the tradeoffs later"]
+        ]
+      },
+      {
+        id: "sideLocations", section: "Comfort", title: "Which sides should have protection?",
+        intro: "Choose the openings you are considering. Rough choices are enough for now.", why: "The side count gives the component planner a useful quantity and helps the image place screens or glass correctly.",
+        type: "multi", required: true,
+        when: values => (values.sideProtection || []).some(item => ["privacy_screens", "insect_screens", "glass", "curtains"].includes(item)),
+        options: [
+          ["front", "Front", "The side facing outward"], ["back", "Back", "The side closest to the house or rear property line"],
+          ["left", "Left", "The left opening when looking outward"], ["right", "Right", "The right opening when looking outward"],
+          ["unsure", "I’m not sure", "Keep the quantity open for review"]
+        ]
+      },
+      {
+        id: "comfort", section: "Comfort", title: "Which comfort features sound useful?",
+        intro: "These are optional. Choose only what you would want to see.", why: "Selected features can be shown in the concept and included in later pricing rules.",
+        type: "multi", required: false, options: [
+          ["lighting", "Lighting", "Warm integrated light"], ["heating", "Heating", "Cool-weather comfort"],
+          ["fan", "Fan", "Air movement"], ["power", "Power or USB", "Outlets for devices"],
+          ["automation", "Smart controls", "Control roof, lights, or screens"], ["none", "None for now", "Keep the first concept simple"]
+        ]
+      },
+      {
+        id: "frameColor", section: "Comfort", title: "Which frame color feels closest to your space?",
+        intro: "These are prototype choices, not a final product color list.", why: "A clear color choice makes the concept image more consistent.",
+        type: "choice", required: true, options: [
+          ["charcoal", "Charcoal", "Dark neutral"], ["white", "White", "Bright and clean"],
+          ["bronze", "Bronze", "Warm dark metal"], ["light_gray", "Light gray", "Soft neutral"],
+          ["unsure", "Help me choose", "Match the property later"]
+        ]
+      }
+    ];
+
+    const screen = document.getElementById("screen");
+    const actions = document.getElementById("actions");
+    const sectionList = document.getElementById("sectionList");
+    const progressLabel = document.getElementById("progressLabel");
+    const progressCount = document.getElementById("progressCount");
+    const progressBar = document.getElementById("progressBar");
+    const jsonDialog = document.getElementById("jsonDialog");
+    const jsonOutput = document.getElementById("jsonOutput");
+
+    function loadState() {
+      try { return { ...initial, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") }; }
+      catch { return structuredClone(initial); }
+    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(app)); }
+    function activeQuestions() { return questions.filter(q => !q.when || q.when(app.values)); }
+    function currentIndex() {
+      const list = activeQuestions();
+      if (!app.currentId) app.currentId = list[0]?.id;
+      const found = list.findIndex(q => q.id === app.currentId);
+      return found < 0 ? 0 : found;
+    }
+    function currentQuestion() { return activeQuestions()[currentIndex()]; }
+    function labelFor(question, value) {
+      if (value == null || value === "" || (Array.isArray(value) && !value.length)) return "Not answered";
+      if (question.type === "dimensions") {
+        if (value.unsure) return "Needs measuring help";
+        return `${value.width || "?"} × ${value.depth || "?"} ${value.units || "ft"}`;
+      }
+      if (question.type === "photo") return value.fileName ? `Photo selected: ${value.fileName}` : "No photo yet";
+      if (question.type === "number") return `${value} people`;
+      const options = Object.fromEntries((question.options || []).map(o => [o[0], o[1]]));
+      return Array.isArray(value) ? value.map(v => options[v] || v).join(", ") : (options[value] || value);
+    }
+
+    function renderSections(activeSection, isReview = false) {
+      const list = activeQuestions();
+      const activeQuestionIndex = isReview ? list.length : currentIndex();
+      sectionList.innerHTML = sections.map(section => {
+        const sectionIndexes = list.map((q, i) => q.section === section ? i : -1).filter(i => i >= 0);
+        const first = sectionIndexes[0] ?? list.length;
+        const last = sectionIndexes.at(-1) ?? list.length;
+        const done = activeQuestionIndex > last || (isReview && section !== "Review");
+        const active = section === activeSection;
+        return `<div class="section-item ${active ? "active" : ""} ${done ? "done" : ""}"><span class="dot">${done ? "✓" : sections.indexOf(section)+1}</span><span>${section}</span></div>`;
+      }).join("");
+    }
+
+    function renderQuestion() {
+      app.result = false;
+      const list = activeQuestions();
+      const index = currentIndex();
+      const q = list[index];
+      const value = app.values[q.id];
+      renderSections(q.section);
+      progressLabel.textContent = q.section;
+      progressCount.textContent = `${index + 1} of ${list.length}`;
+      progressBar.style.width = `${((index + 1) / (list.length + 1)) * 100}%`;
+
+      let control = "";
+      if (q.type === "choice" || q.type === "multi") {
+        const selected = q.type === "multi" ? (Array.isArray(value) ? value : []) : value;
+        control = `<div class="options">${q.options.map(([key, title, note]) => {
+          const isSelected = q.type === "multi" ? selected.includes(key) : selected === key;
+          return `<button class="option ${isSelected ? "selected" : ""}" data-option="${key}" aria-pressed="${isSelected}"><strong>${title}</strong><small>${note}</small></button>`;
+        }).join("")}</div>${q.type === "multi" ? `<div class="multi-note">Choose ${q.max ? `up to ${q.max}` : "all that apply"}.</div>` : ""}`;
+      } else if (q.type === "dimensions") {
+        const d = value || { width: "", depth: "", units: "ft", unsure: false };
+        control = `<div class="fields">
+          <div class="field"><label for="width">Width</label><input id="width" data-dimension="width" inputmode="decimal" value="${d.width || ""}" placeholder="Example: 14" ${d.unsure ? "disabled" : ""}></div>
+          <div class="field"><label for="depth">Depth</label><input id="depth" data-dimension="depth" inputmode="decimal" value="${d.depth || ""}" placeholder="Example: 12" ${d.unsure ? "disabled" : ""}></div>
+        </div><div class="unsure-row"><button class="text-button" data-unsure>${d.unsure ? "I can enter measurements" : "I need help measuring"}</button></div>`;
+      } else if (q.type === "photo") {
+        control = `<div class="upload"><p>Choose a patio, deck, pool, garden, or backyard photo from your device.</p><input id="photoInput" type="file" accept="image/*"><img id="photoPreview" class="photo-preview" alt="Selected project space preview"></div><div class="unsure-row"><button class="text-button" data-no-photo>Continue without a photo</button></div>`;
+      } else if (q.type === "number") {
+        control = `<div class="fields"><div class="field"><label for="capacity">Approximate people</label><input id="capacity" data-number inputmode="numeric" type="number" min="1" max="1000" value="${value || ""}" placeholder="Example: 40"></div></div>`;
+      }
+
+      screen.innerHTML = `<div class="eyebrow">${q.section}</div><h1>${q.title}</h1><p class="intro">${q.intro}</p>${control}<div class="alert" id="alert"></div>`;
+      actions.innerHTML = `<button class="btn ghost" data-reset>Start over</button><div class="action-group">${index > 0 ? `<button class="btn" data-back>Back</button>` : ""}${!q.required ? `<button class="btn" data-skip>Skip</button>` : ""}<button class="btn primary" data-next>Continue</button></div>`;
+      bindQuestionEvents(q);
+    }
+
+    function bindQuestionEvents(q) {
+      screen.querySelectorAll("[data-option]").forEach(button => button.addEventListener("click", () => {
+        const key = button.dataset.option;
+        if (q.type === "multi") {
+          let values = Array.isArray(app.values[q.id]) ? [...app.values[q.id]] : [];
+          if (values.includes(key)) values = values.filter(v => v !== key);
+          else {
+            if (q.max && values.length >= q.max) return showAlert(`Choose no more than ${q.max}.`);
+            if (key === "none" || key === "open") values = [];
+            else values = values.filter(v => v !== "none" && v !== "open");
+            values.push(key);
+          }
+          app.values[q.id] = values;
+        } else app.values[q.id] = key;
+        saveState(); renderQuestion();
+      }));
+
+      screen.querySelectorAll("[data-dimension]").forEach(input => input.addEventListener("input", () => {
+        const d = app.values.dimensions || { width: "", depth: "", units: "ft", unsure: false };
+        d[input.dataset.dimension] = input.value;
+        d.unsure = false;
+        app.values.dimensions = d; saveState();
+      }));
+      screen.querySelector("[data-unsure]")?.addEventListener("click", () => {
+        const d = app.values.dimensions || { width: "", depth: "", units: "ft", unsure: false };
+        d.unsure = !d.unsure; app.values.dimensions = d; saveState(); renderQuestion();
+      });
+      screen.querySelector("[data-number]")?.addEventListener("input", e => { app.values[q.id] = e.target.value; saveState(); });
+      screen.querySelector("[data-no-photo]")?.addEventListener("click", () => { app.values.photo = { skipped: true }; saveState(); goNext(); });
+      screen.querySelector("#photoInput")?.addEventListener("change", event => {
+        const file = event.target.files?.[0]; if (!file) return;
+        app.values.photo = { fileName: file.name, skipped: false }; saveState();
+        const img = screen.querySelector("#photoPreview"); img.src = URL.createObjectURL(file); img.style.display = "block";
+      });
+      actions.querySelector("[data-next]")?.addEventListener("click", goNext);
+      actions.querySelector("[data-back]")?.addEventListener("click", goBack);
+      actions.querySelector("[data-skip]")?.addEventListener("click", goNext);
+      actions.querySelector("[data-reset]")?.addEventListener("click", resetAll);
+    }
+
+    function validate(q) {
+      if (!q.required) return true;
+      const value = app.values[q.id];
+      if (q.type === "dimensions") return Boolean(value?.unsure || (value?.width && value?.depth));
+      if (q.type === "multi") return Array.isArray(value) && value.length > 0;
+      return value !== undefined && value !== null && value !== "";
+    }
+    function showAlert(message) { const el = document.getElementById("alert"); if (!el) return; el.textContent = message; el.style.display = "block"; }
+    function goNext() {
+      const list = activeQuestions(); const index = currentIndex(); const q = list[index];
+      if (!validate(q)) return showAlert(q.id === "dimensions" ? "Enter rough width and depth, or choose measuring help." : "Choose an answer before continuing.");
+      const next = activeQuestions()[index + 1];
+      if (next) { app.currentId = next.id; saveState(); renderQuestion(); }
+      else renderReview();
+    }
+    function goBack() {
+      const list = activeQuestions(); const index = currentIndex();
+      app.currentId = list[Math.max(0, index - 1)].id; saveState(); renderQuestion();
+    }
+    function resetAll() {
+      if (!confirm("Clear the prototype answers and start again?")) return;
+      localStorage.removeItem(STORAGE_KEY); app = structuredClone(initial); renderQuestion();
+    }
+
+    function renderReview() {
+      app.result = false;
+      const list = activeQuestions();
+      renderSections("Review", true);
+      progressLabel.textContent = "Review"; progressCount.textContent = "Check your answers"; progressBar.style.width = "94%";
+      const rows = list.map(q => `<div class="review-row"><dt>${q.title}</dt><dd>${labelFor(q, app.values[q.id])}</dd><button class="edit-btn" data-edit="${q.id}">Change</button></div>`).join("");
+      screen.innerHTML = `<div class="eyebrow">Review</div><h1>Does this match the outdoor room you have in mind?</h1><p class="intro">Check the main choices before creating the concept and preliminary estimate brief.</p><dl class="review-list">${rows}</dl><div class="pending"><strong>Expectation setting:</strong> the future price range will be preliminary. Site-specific work, including footers for pergola posts, must be confirmed after a site review.</div>`;
+      actions.innerHTML = `<button class="btn ghost" data-reset>Start over</button><div class="action-group"><button class="btn" data-review-back>Back</button><button class="btn" data-json>View saved data</button><button class="btn primary" data-build>Create project summary</button></div>`;
+      screen.querySelectorAll("[data-edit]").forEach(btn => btn.addEventListener("click", () => { app.currentId = btn.dataset.edit; renderQuestion(); }));
+      actions.querySelector("[data-reset]").addEventListener("click", resetAll);
+      actions.querySelector("[data-review-back]").addEventListener("click", () => { app.currentId = list.at(-1).id; renderQuestion(); });
+      actions.querySelector("[data-json]").addEventListener("click", showJson);
+      actions.querySelector("[data-build]").addEventListener("click", renderResult);
+    }
+
+    function estimateModulePlan() {
+      const raw = app.values.dimensions || {};
+      const width = raw.unsure ? null : Number(raw.width) || null;
+      const depth = raw.unsure ? null : Number(raw.depth) || null;
+      if (!width || !depth) return { modulesAcross: null, modulesDeep: null, totalModules: null, status: "measurement_needed", basis: "Internal NEOS planning baseline; final product layout requires review." };
+      const modulesAcross = Math.ceil(width / 14.76);
+      const modulesDeep = Math.ceil(depth / 19.69);
+      return {
+        modulesAcross,
+        modulesDeep,
+        totalModules: modulesAcross * modulesDeep,
+        status: modulesAcross * modulesDeep <= 2 ? "within_planning_limit" : "staff_review_needed",
+        basis: "Early planning uses a 14.76 ft by 19.69 ft single-module envelope. The public NEOS guide supports up to two modules side-by-side in width or two in depth, not a two-by-two four-module plan."
+      };
+    }
+
+    function componentSchedule() {
+      const v = app.values;
+      const plan = estimateModulePlan();
+      const modules = plan.totalModules;
+      const sides = v.sideProtection || [];
+      const sideLocations = (v.sideLocations || []).filter(side => side !== "unsure");
+      const sideCountKnown = sideLocations.length > 0 && !(v.sideLocations || []).includes("unsure");
+      const comfort = v.comfort || [];
+      const rows = [];
+      const add = (code, name, quantity, basis, confidence = "planning") => rows.push({ code, name, quantity, basis, confidence });
+      add("KE-NEOS-MODULE", "Internal baseline module assembly", modules, "Calculated from rough width and depth", modules ? "medium" : "low");
+      add("KE-NEOS-MOTOR", "Motor", modules, "One motor per planned module", modules ? "medium" : "low");
+      add("KE-NEOS-LOUVER-SET", "Adjustable louver roof section", modules, "One roof section per planned module", modules ? "medium" : "low");
+      add("KE-NEOS-DRAINAGE", "Integrated gutter and drainage set", modules, "Planning allowance per module; outlets require layout review", "low");
+      if (comfort.includes("lighting")) add("ACC-LIGHT-KIT", "Integrated lighting kit", modules, "Planning kit per module", "low");
+      if (sides.includes("privacy_screens") || sides.includes("insect_screens")) add("ACC-VERT-SCREEN", "Vertical screen opening", sideCountKnown ? sideLocations.length : null, sideCountKnown ? `Selected openings: ${sideLocations.join(", ")}; dimensions still require review` : "Buyer must confirm side count and opening sizes", "low");
+      if (sides.includes("glass")) add("ACC-GLASS-SIDE", "Sliding glass opening", sideCountKnown ? sideLocations.length : null, sideCountKnown ? `Selected openings: ${sideLocations.join(", ")}; dimensions still require review` : "Buyer must confirm side count and opening sizes", "low");
+      if (comfort.includes("heating")) add("ACC-HEATER", "Heater", 1, "Allowance only; coverage and electrical load require review", "low");
+      if (comfort.includes("automation")) add("ACC-CONTROLS", "Controls and sensors package", 1, "One preliminary controls package", "low");
+      add("INSTALL-MODULE", "Typical installation", modules, "Base labor allowance per planned module", modules ? "low" : "unknown");
+      add("SITE-FOOTER", "Footers and site preparation", null, "Excluded from the early range until site review", "unknown");
+      return rows;
+    }
+
+    function reviewFlags() {
+      const v = app.values;
+      const flags = [];
+      const plan = estimateModulePlan();
+      if (plan.status === "measurement_needed") flags.push("Rough width and depth are still needed.");
+      if (plan.status === "staff_review_needed") flags.push("The current layout is beyond the public NEOS two-module planning limit and needs a different layout or product review.");
+      if (["attached", "unsure"].includes(v.attachment)) flags.push("Attachment and compatible product rules must be confirmed.");
+      if (["deck", "soil", "unsure"].includes(v.surface) || ["rooftop", "pool"].includes(v.locationType)) flags.push("Foundation, access, exposure, or site work needs staff review.");
+      if ((v.roofPriority || []).some(item => ["open_sky", "weather", "unsure"].includes(item))) flags.push("Roof behavior must be matched to an approved product family.");
+      if ((v.sideProtection || []).some(item => ["privacy_screens", "insect_screens", "glass", "curtains"].includes(item)) && (!(v.sideLocations || []).length || (v.sideLocations || []).includes("unsure"))) flags.push("The number and location of protected sides must be confirmed.");
+      if ((v.comfort || []).includes("heating")) flags.push("Heater quantity, coverage, clearances, and electrical capacity must be reviewed.");
+      if ((v.comfort || []).some(item => ["fan", "power"].includes(item))) flags.push("Fan and power options need approved products and electrical rules.");
+      return flags;
+    }
+
+    function projectSpec() {
+      const v = app.values;
+      return {
+        version: "residential-prototype-v5",
+        status: app.result ? "concept_brief_ready" : "review_ready",
+        buyerType: "residential",
+        goal: { useCases: v.useCases || [], seasonality: v.seasonality || null },
+        site: { locationType: v.locationType || null, attachment: v.attachment || null, surface: v.surface || null, obstacles: v.obstacles || [], photoSelected: Boolean(v.photo?.fileName), photoFileName: v.photo?.fileName || null },
+        dimensions: { width: v.dimensions?.unsure ? null : Number(v.dimensions?.width) || null, depth: v.dimensions?.unsure ? null : Number(v.dimensions?.depth) || null, units: "ft", confidence: v.dimensions?.unsure ? "unknown" : "rough" },
+        design: { roofPriorities: v.roofPriority || [], sideProtection: v.sideProtection || [], sideLocations: v.sideLocations || [], comfortFeatures: v.comfort || [], frameColor: v.frameColor || null },
+        componentEstimation: { modulePlan: estimateModulePlan(), proposedComponents: componentSchedule(), reviewFlags: reviewFlags(), requiresApprovedCatalogValidation: true },
+        preliminaryPricing: {
+          customerFacingBrand: null,
+          internalBaseline: "approved_residential_baseline",
+          basis: ["baseline structure", "estimated module count", "selected accessories", "preliminary installation"],
+          excludesUntilSiteReview: ["footers", "site preparation", "unknown structural work"],
+          status: "waiting_for_approved_quote_and_vendor_data"
+        },
+        pendingApproval: ["final product match", "structural review", "permit requirements", "final site work", "final price"]
+      };
+    }
+    function componentPlannerPrompt() {
+      const spec = projectSpec();
+      return `You are an internal component-planning assistant. Use only approved catalog item codes supplied by the application. Never invent a product, quantity, compatibility rule, dimension, or price. Convert ProjectSpec into a proposed component schedule, then mark every assumption and low-confidence item for staff review. Separate structure, accessories, typical installation, and site-specific work. Footers, structural approval, permits, electrical work, and final pricing always require review. Return JSON with: itemCode, componentName, quantity, quantityBasis, confidence, sourceRule, reviewReason, visualizable.\n\nPROJECTSPEC\n${JSON.stringify(spec, null, 2)}`;
+    }
+    function promptPreview() {
+      const spec = projectSpec();
+      const place = spec.site.locationType || "selected outdoor area";
+      const size = spec.dimensions.width && spec.dimensions.depth ? `${spec.dimensions.width} by ${spec.dimensions.depth} ${spec.dimensions.units}` : "a footprint that requires measurement";
+      const visualComponents = spec.componentEstimation.proposedComponents.filter(item => item.visualizable !== false && item.code !== "SITE-FOOTER").map(item => `${item.name}${item.quantity ? ` (${item.quantity})` : ""}`).join(", ");
+      return `Create a photorealistic conceptual pergola visualization for a homeowner design discussion.\n\nPURPOSE\nHelp the buyer picture an outdoor room in the uploaded property photo. This is a concept, not an engineering drawing or final product configuration.\n\nSUBJECT AND LAYOUT\nPlace one ${spec.site.attachment || "attachment-undecided"} aluminum pergola in the ${place}, using approximately ${size}. The preliminary module plan is ${spec.componentEstimation.modulePlan.totalModules || "not yet calculated"} module(s) and must remain within the two-module public planning limit. The space is intended for ${spec.goal.useCases.join(", ") || "outdoor use"}. Show roof priorities of ${spec.design.roofPriorities.join(", ") || "undecided"}, a ${spec.design.frameColor || "property-matched"} powder-coated frame, side choices of ${spec.design.sideProtection.join(", ") || "open"}, located on ${spec.design.sideLocations.join(", ") || "sides still to be confirmed"}, and only these comfort features: ${spec.design.comfortFeatures.join(", ") || "none selected"}.\n\nVISIBLE COMPONENTS\n${visualComponents || "Show only a simple pergola concept with no unconfirmed accessories."}\n\nPRESERVE FROM THE PROPERTY PHOTO\nKeep the original camera position, perspective, building geometry, doors, windows, rooflines, landscaping, pools, fences, walkways, and access paths. Do not block or move: ${spec.site.obstacles.join(", ") || "any existing property feature"}. Match the existing daylight, shadows, and color balance.\n\nCONSTRAINTS\nKeep posts grounded and connections visually plausible. Do not add extra rooms, structures, furniture, people, text, logos, brand marks, or features the buyer did not select. Do not present the image as proof of engineering, product compatibility, final pricing, permits, or site approval.`;
+    }
+    function renderResult() {
+      app.result = true; saveState(); renderSections("Review", true);
+      progressLabel.textContent = "Concept brief"; progressCount.textContent = "Ready for testing"; progressBar.style.width = "100%";
+      const spec = projectSpec();
+      const rows = spec.componentEstimation.proposedComponents.map(item => `<tr><td>${item.name}</td><td>${item.quantity ?? "Review"}</td><td>${item.basis}</td><td>${item.confidence}</td></tr>`).join("");
+      const flags = spec.componentEstimation.reviewFlags.length ? `<ul>${spec.componentEstimation.reviewFlags.map(flag => `<li>${flag}</li>`).join("")}</ul>` : `<p>No extra review flags were created by the current answers.</p>`;
+      screen.innerHTML = `<div class="eyebrow">Your plan</div><h1>Here is the start of your outdoor room plan.</h1><p class="intro">Your choices give the design team a useful starting point for the visualizer and an early price range.</p><div class="result-grid"><div class="result-panel"><h2>Project summary</h2><p><strong>Residential outdoor room</strong><br>${spec.goal.useCases.join(", ") || "Use not selected"}<br>${spec.site.locationType || "Location undecided"}<br>${spec.dimensions.width ? `${spec.dimensions.width} × ${spec.dimensions.depth} ft` : "Measurement help needed"}<br>${spec.design.frameColor || "Color undecided"} frame</p></div><div class="result-panel"><h2>Early price range</h2><p><strong>Pricing inputs are being added.</strong><br>The completed version will use the estimated structure size, number of modules, selected accessories, and typical installation costs.<br><br>Site-specific work, including footers, will be confirmed separately.</p></div></div><details class="dev-details"><summary>Internal component and prompt preview</summary><h3 class="dev-label">Review flags</h3>${flags}<h3 class="dev-label">Proposed component schedule</h3><table class="component-table"><thead><tr><th>Component</th><th>Qty</th><th>Basis</th><th>Confidence</th></tr></thead><tbody>${rows}</tbody></table><h3 class="dev-label">Image-generation prompt</h3><div class="prompt">${promptPreview()}</div><h3 class="dev-label">Component-planner prompt</h3><div class="prompt">${componentPlannerPrompt()}</div></details><div class="pending"><strong>Before a final quote:</strong> a site visit or call will confirm product fit, installation conditions, footers, and any other site work.</div>`;
+      actions.innerHTML = `<button class="btn ghost" data-reset>Start over</button><div class="action-group"><button class="btn" data-review>Review answers</button><button class="btn" data-json>View saved data</button><button class="btn primary" data-download>Download project data</button></div>`;
+      actions.querySelector("[data-reset]").addEventListener("click", resetAll);
+      actions.querySelector("[data-review]").addEventListener("click", renderReview);
+      actions.querySelector("[data-json]").addEventListener("click", showJson);
+      actions.querySelector("[data-download]").addEventListener("click", downloadJson);
+    }
+    function showJson() { jsonOutput.textContent = JSON.stringify(projectSpec(), null, 2); jsonDialog.showModal(); }
+    function downloadJson() {
+      const blob = new Blob([JSON.stringify(projectSpec(), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "pergola-project-spec.json"; a.click(); URL.revokeObjectURL(url);
+    }
+    document.getElementById("closeDialog").addEventListener("click", () => jsonDialog.close());
+    jsonDialog.addEventListener("click", e => { if (e.target === jsonDialog) jsonDialog.close(); });
+
+    if (app.result) renderResult(); else renderQuestion();
+  </script>
+</body>
+</html>
