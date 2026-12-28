@@ -2,13 +2,13 @@ import {createServer} from 'node:http';
 import {readFile,appendFile,mkdir,writeFile} from 'node:fs/promises';
 import {randomBytes} from 'node:crypto';
 import {validate,migrate} from './src/config.js';
-import {interpret,estimate} from './api.mjs';
+import {interpret,estimate,provider} from './api.mjs';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 const base=new URL('./',import.meta.url);
 const files={'/':'index.html','/index.html':'index.html','/studio.js':'studio.js','/style.css':'style.css'};
 const types={html:'text/html',js:'text/javascript',css:'text/css'};
-const ai=!!process.env.ANTHROPIC_API_KEY;
+const ai=!!provider(process.env);
 const leads=process.env.LOCAL_LEADS==='1';
 let book={};try{book=JSON.parse(await readFile(new URL('pricing.private.json',base),'utf8'))}catch(e){if(e.code!=='ENOENT')console.warn('Pricing file unreadable. Estimates disabled.')}
 const log=async(file,data)=>{
@@ -37,10 +37,12 @@ export const server=createServer(async(req,res)=>{
   const data=JSON.parse(raw);
   if(path==='/api/edit'&&ai){
    calls=calls.filter(t=>Date.now()-t<60000);
-   if(calls.length>=10)return send({question:'Please wait a minute before another AI edit.'},429);
+   if(calls.length>=20)return send({question:'Please wait a minute before another AI edit.'},429);
    calls.push(Date.now());
-   try{return send(await interpret(data.text,data.state,fetch,data.previous||''))}catch(e){
-    return send({question:e.message.startsWith('Check API')?e.message:'Could not apply that edit. Try a simpler request.'},422)
+   try{return send(await interpret(data.text,data.state,fetch,data.previous||[]))}catch(e){
+    // Status and message only: never log the key, the request or the design.
+    console.warn('AI edit failed: '+e.message.slice(0,120));
+    return send({question:e.status?'The design assistant is unavailable (HTTP '+e.status+'). Nothing changed.':'Could not apply that edit. Nothing changed; try rephrasing.'},422)
    }
   }
   if(path==='/api/estimate')return send({range:estimate(data.design,book)});
@@ -66,5 +68,5 @@ export const server=createServer(async(req,res)=>{
 });
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const port=Number(process.env.PORT||4173);
- server.listen(port,'127.0.0.1',()=>console.log('Open http://127.0.0.1:'+server.address().port+' • Claude '+(ai?'configured':'off')+' • Local leads '+(leads?'on':'off')))
+ server.listen(port,'127.0.0.1',()=>console.log('Open http://127.0.0.1:'+server.address().port+' • AI '+(ai?provider(process.env)+' configured':'off')+' • Local leads '+(leads?'on':'off')))
 }

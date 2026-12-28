@@ -1,0 +1,18 @@
+# Deploy from this folder: npx wrangler secret put NVIDIA_API_KEY, then npx wrangler deploy.
+name = "outdoor-room-assistant"
+main = "index.js"
+workers_dev = true
+preview_urls = false
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://marcelafsar.github.io"
+NVIDIA_MODEL = "qwen/qwen4-35b-a3b"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60

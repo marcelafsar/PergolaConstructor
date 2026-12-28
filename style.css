@@ -49,7 +49,15 @@ aside{overflow:auto;background:var(--paper);border-left:1px solid var(--line);sc
 .entry{border:1px solid #d3d4ce;background:#fff;padding:4px 4px 4px 11px;border-radius:5px;margin-top:6px;gap:6px}
 .entry input{min-width:0;width:100%;border:none;font-size:13px;padding:8px 0;background:transparent;outline:none}
 #apply{padding:0;font-size:18px;min-width:32px;height:32px;border-radius:4px}
-#feedback:not(:empty){padding-top:7px;color:var(--accent)}
+#feedback:not(:empty){padding-top:7px;color:var(--accent);animation:fade .35s ease}
+#command .entry{transition:box-shadow .35s}
+#command.busy .entry{border-color:transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(100deg,#ddd8c8 20%,#c2a36a 40%,#efe0b8 50%,#c2a36a 60%,#ddd8c8 80%) border-box;background-size:auto,250% 100%;animation:champagne 2.2s linear infinite;box-shadow:0 0 0 3px #c2a36a1f}
+@keyframes champagne{from{background-position:0 0,100% 0}to{background-position:0 0,-67% 0}}
+#apply{position:relative;transition:color .25s,background .18s,opacity .25s}
+#apply:after{content:'';position:absolute;inset:8px;border-radius:50%;border:1.5px solid #ffffff40;border-top-color:#f3e6c4;opacity:0;transform:scale(.6);transition:opacity .25s,transform .25s}
+#command.busy #apply{color:transparent;opacity:1}
+#command.busy #apply:after{opacity:1;transform:none;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 #tabs{border-bottom:1px solid var(--line);justify-content:space-between;position:sticky;top:-22px;background:var(--paper);z-index:1;margin:0 -24px;padding:0 24px}
 #tabs button{padding:13px 0;border-radius:0;color:var(--muted);font-weight:500;font-size:13px}
 #tabs button:hover{background:none;color:var(--ink)}

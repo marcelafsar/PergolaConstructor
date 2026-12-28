@@ -1,10 +1,10 @@
-import {defaults,validate,editable,localEdit,summary,measure,finishes,fabrics,woods,floors,times,questions,limits,kinds,layouts,status,migrate,normalize,applyOps,width,sides,blocked} from './config.js';
+import {defaults,validate,editable,localEdit,summary,measure,finishes,fabrics,woods,floors,times,questions,limits,kinds,layouts,status,migrate,normalize,applyOps,width,sides,blocked,describe,assistantUrl} from './config.js';
 import {setup} from './scene.js';
 import {makePdf} from './pdf.js';
 const $=id=>document.getElementById(id),storageKey='outdoor-room.v1',libraryKey='outdoor-room.library',prefsKey='outdoor-room.prefs';
 const read=(k,f={})=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const coarse=matchMedia('(pointer: coarse)').matches;
-let s=structuredClone(defaults),history=[],future=[],step=0,scene,online=false,ai=false,serverLead=false,busy=false,selected=null,thumbs=null,guide=null,lastText='',initial=null;
+let s=structuredClone(defaults),history=[],future=[],step=0,scene,online=false,ai=false,serverLead=false,busy=false,selected=null,thumbs=null,guide=null,recent=[],aiBase='',initial=null;
 const prefs={zoom:1,quality:coarse?'Balanced':'High',...read(prefsKey)};
 const id=crypto.randomUUID?.()||String(Date.now());
 const load=d=>normalize(validate(migrate(d)));
@@ -28,11 +28,18 @@ function record(event){
  if(online)fetch('/api/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event,id})}).catch(()=>{});
 }
 const say=t=>$('feedback').textContent=t;
-if(location.protocol.startsWith('http'))fetch('/api/status').then(r=>r.json()).then(async data=>{
- online=true;ai=data.ai;serverLead=data.leads;$('share').hidden=!data.share;$('mode').textContent=ai?'Describe a change with Claude':'Describe a change';record('start');
+const status_=url=>fetch(url+'/api/status',{signal:AbortSignal.timeout(6000)}).then(r=>r.json());
+// A request typed before the connection check finishes waits for it instead of falling back.
+let ready=Promise.resolve();
+if(location.protocol.startsWith('http'))ready=status_('').then(async data=>{
+ online=true;ai=data.ai;serverLead=data.leads;$('share').hidden=!data.share;record('start');
  const key=new URLSearchParams(location.search).get('d');
  if(key&&data.share)try{const res=await fetch('/api/share?key='+encodeURIComponent(key));if(!res.ok)throw Error();push(load((await res.json()).design));say('Shared design opened.')}catch{say('That shared design is unavailable.')}
-}).catch(()=>record('start'));else record('start');
+}).catch(async()=>{
+ record('start');
+ // Static hosting has no local server: use the hosted assistant when one is configured.
+ if(assistantUrl)try{if((await status_(assistantUrl)).ai){ai=true;aiBase=assistantUrl}}catch{}
+});else record('start');
 
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(s))}catch{}}
 function chrome(){
@@ -192,29 +199,41 @@ $('controls').onchange=e=>{
   if(JSON.stringify(initial)!==JSON.stringify(s)){history.push(initial);future=[]}initial=null;chrome();renderControls()
  }
 };
-const labels={led:'lighting',glow:'brightness',warmth:'light warmth',angle:'louver angle',time:'time of day',span:'width',modules:'modules',mount:'mounting',items:'furniture',roof:'louvers'};
 $('command').onsubmit=async e=>{
  e.preventDefault();if(busy)return;
  const text=$('edit').value.trim(),before=s;
- busy=true;$('apply').disabled=true;
+ if(!text)return;
+ busy=true;$('apply').disabled=true;$('edit').readOnly=true;
+ const form=$('command');
  try{
-  if(/^undo$/i.test(text)){undo();$('edit').value='';return}
-  if(/^redo$/i.test(text)){redo();$('edit').value='';return}
-  let p=localEdit(text,s);
-  if(!Object.keys(p).length&&ai){
-   say('Updating your room…');
+  const history_=text.match(/^(undo|redo)( that| it| the last change)?[.!]?$/i);
+  if(history_){history_[1].toLowerCase()==='undo'?undo():redo();$('edit').value='';return}
+  // With an assistant configured it reads every request; the keyword parser is only the offline fallback.
+  let p=null;
+  await ready;
+  if(ai){
+   form.classList.add('busy');form.setAttribute('aria-busy','true');scene?.thinking(true);say('Designing your space…');
+   if(coarse)$('edit').blur();
    const state=Object.fromEntries(editable.map(k=>[k,s[k]]));
-   const res=await fetch('/api/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,state,previous:lastText})});
-   const data=await res.json();if(!res.ok||data.question)throw Error(data.question||'Edit unavailable. Try the controls.');
-   if(before!==s)throw Error('Your design changed. Try that request again.');
-   p=validate(data.patch,true)
+   let res;
+   try{res=await fetch(aiBase+'/api/edit',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(35000),body:JSON.stringify({text,state,previous:recent})})}
+   catch(err){if(err.name==='TimeoutError')throw Error('The design assistant took too long. Nothing changed.')}
+   if(res){
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok||data.question||!data.patch)throw Error(data.question||'The design assistant is unavailable. Nothing changed.');
+    if(before!==s)throw Error('Your design changed while I was working. Send that again.');
+    p=validate(data.patch,true)
+   }
   }
+  p??=localEdit(text,s);
   if(!Object.keys(p).length)throw Error('Try “add an L-shaped beige sofa facing the garden”, “open the louvers halfway”, “dining for eight” or “glass on the front”.');
-  push(p);lastText=text;
-  say('Updated '+[...new Set(Object.keys(p).filter(k=>JSON.stringify(before[k])!==JSON.stringify(s[k])).map(k=>labels[k]||(sides.includes(k)?k+' side':k)))].join(', ')+'.');
+  push(p);recent=[...recent,text].slice(-6);
+  const applied=s,message=describe(before,s);
   $('edit').value='';
+  await scene?.settled();
+  say(s===applied?message:'');
  }catch(err){say(err.message)}
- finally{busy=false;$('apply').disabled=false}
+ finally{busy=false;$('apply').disabled=false;$('edit').readOnly=false;form.classList.remove('busy');form.removeAttribute('aria-busy');scene?.thinking(false)}
 };
 addEventListener('keydown',e=>{
  if(e.target.closest?.('input,textarea,select')||document.querySelector('dialog[open]'))return;

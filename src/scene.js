@@ -9,7 +9,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {buildFrame,buildDeck,buildSide,makePiece,materials,glow} from './model.js';
 import {kinds,bounds,extent,constrain,finishes,sides} from './config.js';
 
-const lens=32,human=58,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,lerp=T.MathUtils.lerp;
+const lens=32,human=58,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,settle=t=>1-Math.pow(1-t,3),lerp=T.MathUtils.lerp;
 // Sky, sun and ambient per time of day. Colours are sRGB, sun direction points from the room to the sun.
 const presets={
  Day:{top:'#bfd0dc',mid:'#eef0ec',ground:'#dedad1',sun:[3.2,8,3.6],sunC:'#fff4e4',sunI:3.2,sky:'#f6f7ff',gnd:'#d9d1c4',hemi:1.15,env:.6,exp:1,heat:1.1},
@@ -49,24 +49,54 @@ export function setup(canvas,state,hooks={}){
 
  const controls=new OrbitControls(cam,canvas);
  Object.assign(controls,{enableDamping:true,dampingFactor:.085,screenSpacePanning:true,zoomToCursor:true,rotateSpeed:.75,panSpeed:.9,zoomSpeed:1,minDistance:.4,maxDistance:42,maxPolarAngle:Math.PI*.9});
+ // A soft band of warm light over the deck while a design is being prepared.
+ const sweepCanvas=Object.assign(document.createElement('canvas'),{width:256,height:256}),sc=sweepCanvas.getContext('2d'),band=sc.createLinearGradient(0,0,256,64);
+ for(const [at,a] of [[0,0],[.3,0],[.4,.25],[.5,1],[.6,.25],[.7,0],[1,0]])band.addColorStop(at,'rgba(255,255,255,'+a+')');
+ sc.fillStyle=band;sc.fillRect(0,0,256,256);
+ const sweepTex=new T.CanvasTexture(sweepCanvas);sweepTex.repeat.x=2.4;
+ const sweep=new T.Mesh(blobGeo,new T.MeshBasicMaterial({map:sweepTex,color:'#ffe0ad',transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0,toneMapped:false}));
+ sweep.visible=false;sweep.userData.helper=true;scene.add(sweep);
+ let sweeping=false,sweepLevel=0,sweepTime=0;
+ function thinking(on){
+  sweeping=on&&!reduced;
+  if(sweeping&&!sweep.visible){
+   const b=bounds(cur);sweep.scale.set(b.x1-b.x0,1,b.z1-b.z0);sweep.position.set((b.x0+b.x1)/2,.027,(b.z0+b.z1)/2);sweep.visible=true;sweepTime=0
+  }
+  dirty=true
+ }
+ function stepSweep(dt){
+  if(!sweep.visible)return false;
+  sweepTime+=dt;sweepLevel=Math.max(0,Math.min(1,sweepLevel+(sweeping?dt:-dt)/.45));
+  sweep.material.opacity=sweepLevel*({Day:.3,Golden:.22}[cur.time]??.13);
+  sweepTex.offset.x=.5-(-.35+1.7*(sweepTime/2.4%1))*2.4;
+  if(!sweeping&&!sweepLevel)sweep.visible=false;
+  return true
+ }
+
  controls.touches={ONE:T.TOUCH.ROTATE,TWO:T.TOUCH.DOLLY_PAN};
 
  const room=new T.Group(),stage=new T.Group();room.name='Outdoor room';stage.name='Staging';room.add(stage);scene.add(room);
- const mats=materials(state),pieces=new Map(),tweens=new Set();
+ const mats=materials(state),pieces=new Map(),tweens=new Set(),reveals=new Set(),waiting=[];
  let cur=null,frame=null,deck=null,side={},colliders=[],composer=null,dirty=true,angleNow=state.angle*Math.PI/180,light=null,lightTween=null,fly=null;
  let arrange=false,selected=null,drag=null,walk={on:false,yaw:0,pitch:0,keys:new Set(),look:null},last=performance.now();
 
  const render=(notify=true)=>{composer?composer.render():r.render(scene,cam);if(notify)hooks.render?.()};
- function tween(ms,fn,done){
-  const tw={t0:performance.now(),ms:reduced?0:ms,fn,done};
+ function tween(ms,fn,done,delay=0,curve=ease){
+  const tw={age:-delay,ms:reduced?0:ms,fn,done,curve};
   if(tw.ms<=0){fn(1);done?.();dirty=true;return tw}
   tweens.add(tw);return tw
  }
- function runTweens(now){
-  for(const tw of tweens){const t=Math.min(1,(now-tw.t0)/tw.ms);tw.fn(ease(t));if(t>=1){tweens.delete(tw);tw.done?.()}}
+ // Tweens advance by capped frame time, so a stalled frame pauses an animation instead of skipping it.
+ function runTweens(step){
+  for(const tw of tweens){tw.age+=step;const t=Math.max(0,Math.min(1,tw.age/tw.ms));tw.fn(tw.curve(t));if(t>=1){tweens.delete(tw);tw.done?.()}}
   return tweens.size>0
  }
  const finishTweens=()=>{for(const tw of tweens){tw.fn(1);tw.done?.()}tweens.clear()};
+ // Furniture transitions are tracked apart so a new edit can settle them before it starts.
+ function reveal(ms,fn,done,delay,curve){
+  let tw;fn(0);tw=tween(ms,fn,()=>{reveals.delete(tw);done?.()},delay,curve);if(tweens.has(tw))reveals.add(tw)
+ }
+ const finishReveals=()=>{for(const tw of [...reveals])if(tweens.delete(tw)){tw.fn(1);tw.done()}};
  function dispose(o){
   o.traverse(n=>{
    if(n.geometry&&!n.geometry.userData.shared&&n.geometry!==blobGeo)n.geometry.dispose();
@@ -113,23 +143,67 @@ export function setup(canvas,state,hooks={}){
   set(next,0);tween(quick?0:800,t=>{set(next,t);set(old,1-t);dirty=true},()=>old&&dispose(old.group))
  }
  const onRug=it=>!kinds[it.kind].flat&&cur.items.some(o=>o.kind==='Rug'&&(([hx,hz])=>Math.abs(it.x-o.x)<hx&&Math.abs(it.z-o.z)<hz)(extent(o)));
+ // Temporary per-object materials, so a fade never touches the shared ones.
+ function fader(o){
+  const clones=new Map(),meshes=[];
+  o.traverse(n=>{if(!n.isMesh)return;let c=clones.get(n.material);if(!c){c=n.material.clone();c.transparent=true;clones.set(n.material,c)}meshes.push([n,n.material,n.castShadow]);n.material=c});
+  return {
+   set(a){for(const [m,c] of clones)c.opacity=m.opacity*a;for(const [n,,cast] of meshes)n.castShadow=cast&&a>.5},
+   restore(){for(const [n,m,cast] of meshes){n.material=m;n.castShadow=cast}for(const c of clones.values())c.dispose()}
+  }
+ }
+ // New finish on the same object: blend colours, then hand the meshes back to the shared materials.
+ function repaint(o,it,quick){
+  const next=makePiece(it.kind,it),from=[],to=[];
+  o.traverse(n=>{if(n.isMesh&&!n.userData.helper)from.push(n)});next.traverse(n=>{if(n.isMesh)to.push(n)});
+  const changed=from.map((n,i)=>[n,n.material,to[i]?.material]).filter(([,a,b])=>b&&a!==b);
+  next.traverse(n=>{if(n.geometry&&!n.geometry.userData.shared)n.geometry.dispose()});
+  if(quick){for(const [n,,b] of changed)n.material=b;return}
+  const temp=changed.map(([n,a,b])=>{const m=a.clone();n.material=m;return [n,m,a,b]});
+  reveal(620,t=>{for(const [,m,a,b] of temp){m.color.lerpColors(a.color,b.color,t);if(m.sheenColor)m.sheenColor.lerpColors(a.sheenColor,b.sheenColor,t)}dirty=true},
+   ()=>{for(const [n,m,,b] of temp){n.material=b;m.dispose()}})
+ }
+ function leave(o){
+  const f=fader(o),y=o.position.y,size=o.scale.x,drop=kinds[o.userData.spec.kind].flat?0:.07;
+  o.userData.item=null;
+  reveal(360,t=>{f.set(1-t);o.position.y=y-drop*t;o.scale.setScalar(size*(1-.06*t));dirty=true},()=>{f.restore();dispose(o)})
+ }
+ function enter(o,y,delay){
+  const f=fader(o),lift=kinds[o.userData.spec.kind].flat?.05:.14;
+  reveal(520,t=>{o.visible=t>0;f.set(Math.min(1,t*1.35));o.position.y=y+lift*(1-t);o.scale.setScalar(.92+.08*t);dirty=true},()=>f.restore(),delay,settle)
+ }
+ // Objects are matched by identity first, then by kind and distance, so repositioned pieces travel instead of reappearing.
  function syncItems(prev,quick){
-  const want=new Map(cur.items.map(i=>[i.id,i])),known=new Set(prev?.items?.map(i=>i.id));
-  for(const [id,o] of pieces){const it=want.get(id),sp=o.userData.spec;if(!it||it.kind!==sp.kind||it.fabric!==sp.fabric||it.wood!==sp.wood){dispose(o);pieces.delete(id)}}
-  for(const it of cur.items){
-   let o=pieces.get(it.id);const fresh=!o,y=onRug(it)?.013:0,rot=it.rot*Math.PI/180;
-   if(fresh){
-    o=makePiece(it.kind,it);o.userData.item=it.id;o.userData.spec={kind:it.kind,fabric:it.fabric,wood:it.wood};
-    const k=kinds[it.kind];if(!k.flat)blob(o,k.w*1.3,k.d*1.3,.004);
-    stage.add(o);pieces.set(it.id,o)
+  finishReveals();
+  const spare=new Map(pieces),plan=cur.items.map(it=>{const o=spare.get(it.id);if(o?.userData.spec.kind!==it.kind)return [it,null];spare.delete(it.id);return [it,o]});
+  for(const pair of plan){
+   if(pair[1])continue;let best=null,near=Infinity;
+   for(const [id,o] of spare){const d=Math.hypot(o.position.x-pair[0].x,o.position.z-pair[0].z);if(o.userData.spec.kind===pair[0].kind&&d<near){best=id;near=d}}
+   if(best!==null){pair[1]=spare.get(best);spare.delete(best)}
+  }
+  for(const o of spare.values())quick?dispose(o):leave(o);
+  pieces.clear();const fresh=[];
+  for(let [it,o] of plan){
+   const y=onRug(it)?.013:0,rot=it.rot*Math.PI/180;
+   if(!o){
+    o=makePiece(it.kind,it);const k=kinds[it.kind];if(!k.flat)blob(o,k.w*1.3,k.d*1.3,.004);
+    o.position.set(it.x,y,it.z);o.rotation.y=rot;stage.add(o);fresh.push({o,it,y})
+   }else{
+    const sp=o.userData.spec;if(sp.fabric!==it.fabric||sp.wood!==it.wood)repaint(o,it,quick);
+    if(!quick&&drag?.id!==it.id&&(Math.abs(o.position.x-it.x)>1e-4||Math.abs(o.position.z-it.z)>1e-4||Math.abs(o.rotation.y-rot)>1e-4||Math.abs(o.position.y-y)>1e-4)){
+     const p0=o.position.clone(),r0=o.rotation.y,dr=Math.atan2(Math.sin(rot-r0),Math.cos(rot-r0));
+     reveal(520,t=>{o.position.set(lerp(p0.x,it.x,t),lerp(p0.y,y,t),lerp(p0.z,it.z,t));o.rotation.y=r0+dr*t;syncRing();dirty=true},()=>o.rotation.y=rot)
+    }else{o.position.set(it.x,y,it.z);o.rotation.y=rot}
    }
-   if(fresh&&!quick&&!known.has(it.id)){
-    o.position.set(it.x,y+.12,it.z);o.rotation.y=rot;o.scale.setScalar(.92);
-    tween(560,t=>{o.position.y=y+.12*(1-t);o.scale.setScalar(.92+.08*t);dirty=true})
-   }else if(!fresh&&!quick&&drag?.id!==it.id&&(Math.abs(o.position.x-it.x)>1e-4||Math.abs(o.position.z-it.z)>1e-4||Math.abs(o.rotation.y-rot)>1e-4||Math.abs(o.position.y-y)>1e-4)){
-    const p0=o.position.clone(),r0=o.rotation.y,dr=Math.atan2(Math.sin(rot-r0),Math.cos(rot-r0));
-    tween(420,t=>{o.position.set(lerp(p0.x,it.x,t),lerp(p0.y,y,t),lerp(p0.z,it.z,t));o.rotation.y=r0+dr*t;syncRing();dirty=true},()=>o.rotation.y=rot)
-   }else{o.position.set(it.x,y,it.z);o.rotation.y=rot}
+   o.userData.item=it.id;o.userData.spec={kind:it.kind,fabric:it.fabric,wood:it.wood};pieces.set(it.id,o)
+  }
+  if(!quick){
+   // Rug, then the main table or sofa, chairs around it, small tables, equipment and greenery.
+   const rank=k=>k==='Rug'?0:['Dining','Dining8','Sofa','Modular','Corner'].includes(k)?1:['Seat','Chair','Club'].includes(k)?2:['Table','Stone','Side'].includes(k)?3:['Kitchen','Heater'].includes(k)?4:5;
+   const hub=cur.items.find(i=>rank(i.kind)===1)||{x:0,z:0},angle=i=>Math.atan2(i.x-hub.x,i.z-hub.z);
+   fresh.sort((a,b)=>rank(a.it.kind)-rank(b.it.kind)||angle(a.it)-angle(b.it));
+   const start=spare.size?220:0,step=Math.min(80,520/fresh.length),ranks=[...new Set(fresh.map(f=>rank(f.it.kind)))];
+   fresh.forEach((f,i)=>enter(f.o,f.y,start+ranks.indexOf(rank(f.it.kind))*100+i*step))
   }
   if(selected&&!pieces.has(selected))select(null);
   syncRing()
@@ -154,7 +228,8 @@ export function setup(canvas,state,hooks={}){
    if(s.floor!==prev.floor)rebuildDeck();
    for(const k of sides)if(s[k]!==prev[k])swapSide(k,quick);
   }
-  syncItems(prev,quick);collidersFor(s);
+  if(!prev||JSON.stringify(prev.items)!==JSON.stringify(s.items))syncItems(prev,quick);
+  collidersFor(s);
   const a0=angleNow,a1=s.angle*Math.PI/180,c0=mats.metal.color.clone(),c1=new T.Color(finishes[s.frame]),r0=mats.blade.color.clone(),r1=new T.Color(finishes[s.roof]);
   const l0=light||target(s),l1=target(s);
   if(lightTween)tweens.delete(lightTween);
@@ -262,7 +337,7 @@ export function setup(canvas,state,hooks={}){
   if(!arrange||e.button!==0)return;
   const id=pickPiece(e);
   if(!id){drag={tap:true,x:e.clientX,y:e.clientY};return}
-  e.stopPropagation();
+  e.stopPropagation();finishReveals();
   if(fly){tweens.delete(fly);fly=null}
   const o=pieces.get(id);ray.ray.intersectPlane(floor,hit);
   drag={id,dx:o.position.x-hit.x,dz:o.position.z-hit.z,moved:false,pointer:e.pointerId};
@@ -308,6 +383,23 @@ export function setup(canvas,state,hooks={}){
  addEventListener('keyup',e=>walk.keys.delete(e.key.toLowerCase()));
  addEventListener('blur',()=>walk.keys.clear());
 
+ // Compile the see-through shader variants ahead of the first reveal. The clones stay alive so the programs do too.
+ const warmed=new Map();
+ function warm(){
+  const group=new T.Group();
+  for(const kind of Object.keys(kinds)){
+   const o=makePiece(kind,{fabric:cur.fabric,wood:cur.wood});if(!kinds[kind].flat)blob(o,1,1,0);
+   o.traverse(n=>{
+    if(!n.isMesh||warmed.has(n.material))return;
+    const m=n.material.clone();m.transparent=true;warmed.set(n.material,m);
+    const probe=new T.Mesh(n.geometry,m);probe.receiveShadow=n.receiveShadow;group.add(probe)
+   })
+  }
+  if(!group.children.length)return;
+  r.setRenderTarget(composer?composer.readBuffer:null);
+  r.compileAsync(group,cam,scene).catch(()=>{});
+  r.setRenderTarget(null)
+ }
  function setQuality(q){
   composer?.dispose();composer=null;
   if(q==='High'){
@@ -320,6 +412,7 @@ export function setup(canvas,state,hooks={}){
    composer.addPass(ao);composer.addPass(new OutputPass());
    composer.setPixelRatio(r.getPixelRatio());composer.setSize(canvas.clientWidth,canvas.clientHeight)
   }
+  if(cur){warmed.clear();setTimeout(warm,300)}
   dirty=true
  }
  function resize(){
@@ -328,21 +421,23 @@ export function setup(canvas,state,hooks={}){
  }
  function loop(now){
   requestAnimationFrame(loop);
-  const dt=Math.min(.05,(now-last)/1000);last=now;
-  let moved=runTweens(now);
+  const gap=Math.max(0,now-last),dt=Math.min(.05,gap/1000);last=now;
+  let moved=runTweens(Math.min(gap,64));
+  if(stepSweep(dt))moved=true;
+  if(!reveals.size&&waiting.length)for(const done of waiting.splice(0))done();
   if(walk.on){if(!fly&&stepWalk(dt))moved=true}
   else if(!fly&&controls.update())moved=true;
   if(moved||dirty){if(!walk.on&&!fly&&keepOut(cam.position))controls.update();render();dirty=false}
  }
  // Snapshots render at any width, hide helpers and restore the live view.
  function snapshot({width,type='image/png',quality=.92}={}){
-  finishTweens();ring.visible=false;
+  finishTweens();ring.visible=false;const swept=sweep.visible;sweep.visible=false;
   const w=canvas.clientWidth,h=canvas.clientHeight,pr=r.getPixelRatio(),max=Math.min(r.capabilities.maxTextureSize,8192);
   const W=Math.min(Math.round(width||w*pr),max),H=Math.round(W*h/w);
   r.setPixelRatio(1);r.setSize(W,H,false);composer?.setPixelRatio(1);composer?.setSize(W,H);
   render(false);const url=canvas.toDataURL(type,quality);
   r.setPixelRatio(pr);r.setSize(w,h,false);composer?.setPixelRatio(pr);composer?.setSize(w,h);
-  syncRing();render();return {url,width:W,height:H}
+  sweep.visible=swept;syncRing();render();return {url,width:W,height:H}
  }
  async function thumbs(list){
   const tr=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});tr.setSize(168,126);tr.toneMapping=T.NeutralToneMapping;
@@ -360,9 +455,12 @@ export function setup(canvas,state,hooks={}){
  }
  update(state,true);resize();
  {const [p,l]=preset('home');cam.position.copy(p);controls.target.copy(l);controls.update()}
- new ResizeObserver(resize).observe(canvas);requestAnimationFrame(loop);
+ new ResizeObserver(resize).observe(canvas);requestAnimationFrame(loop);setTimeout(warm,300);
  return {
-  update,go,zoom,setWalk,setArrange,setQuality,select,snapshot,thumbs,
+  update,thinking,
+  // Resolves once furniture has finished moving; the timeout covers a backgrounded tab.
+  settled:()=>new Promise(done=>{waiting.push(done);setTimeout(done,2500)}),
+  go,zoom,setWalk,setArrange,setQuality,select,snapshot,thumbs,
   walkKey:(k,on)=>on?walk.keys.add(k):walk.keys.delete(k),
   setZoomSpeed:v=>controls.zoomSpeed=v,
   get mode(){return {walk:walk.on,arrange}},
