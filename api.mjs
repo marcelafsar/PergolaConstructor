@@ -23,7 +23,7 @@ OPS change furniture and run in order.
 {"op":"dining","seats":N} builds or resizes one dining table with exactly N dining chairs (1-${maxSeats.dining}), chairs facing the table. It replaces existing dining pieces only. Always use it for dining seating; never add dining chairs one by one for a setup.
 {"op":"lounge","seats":N} builds or resizes a lounge group for N people (1-${maxSeats.lounge}): sofa(s), armchairs and a coffee table. It replaces existing lounge pieces only. kind "Modular" gives a low contemporary set; otherwise teak.
 dining and lounge accept fabric, wood, zone, facing.
-{"op":"add","kind":K,"count":1-8} with optional zone, facing, fabric, wood, or exact x,z,rot.
+{"op":"add","kind":K,"count":1-8} with optional zone, facing, fabric, wood, or exact x,z,rot. count is how many that one op adds, and all add ops together must total the number the buyer asked for: two plants in two corners is two ops with count 1. With exact x,z always use count 1.
 {"op":"remove","target":T}
 {"op":"replace","target":T,"kind":K} swaps pieces in place.
 {"op":"move","target":T} with zone, facing, or x,z,rot.
